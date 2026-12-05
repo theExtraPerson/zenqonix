@@ -1,0 +1,95 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { friendlyError, type ActionResult } from "@/lib/money";
+import { requestToPay } from "@/lib/gateway/shashura";
+
+function toNumber(v: FormDataEntryValue | null): number {
+  const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Activate a product (debits recharge, opens a cycle, pays referrals). */
+export async function activateProduct(prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const slug = String(formData.get("slug") ?? "");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("qm_create_investment", { p_slug: slug });
+  if (error) return { ok: false, error: friendlyError(error.message) };
+  revalidatePath("/");
+  revalidatePath("/products");
+  revalidatePath("/orders");
+  revalidatePath("/records");
+  return { ok: true };
+}
+
+/**
+ * Open a deposit and fire the mobile-money prompt. Deposits are automatic and
+ * are NEVER gated by the withdrawal window — they stay open around the clock.
+ */
+export async function createDeposit(prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const amount = toNumber(formData.get("amount"));
+  const phone = String(formData.get("phone") ?? "").trim();
+  const network = String(formData.get("network") ?? "mtn");
+
+  const supabase = await createClient();
+  const { data: depositId, error } = await supabase.rpc("qm_open_deposit", {
+    p_amount: amount,
+    p_phone: phone,
+    p_network: network,
+  });
+  if (error) return { ok: false, error: friendlyError(error.message) };
+
+  // Fire the collection prompt (best-effort; the signed callback settles it).
+  try {
+    await requestToPay({ id: String(depositId), amount, phone, network });
+  } catch (e: any) {
+    return { ok: false, error: friendlyError(e?.message ?? "GATEWAY_UNAVAILABLE: Could not reach the payment gateway.") };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/deposit");
+  revalidatePath("/records");
+  return { ok: true, data: { depositId } };
+}
+
+/** Request a withdrawal. Rules (window/min/fee/eligibility) run inside the RPC. */
+export async function createWithdrawal(prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const amount = toNumber(formData.get("amount"));
+  const phone = String(formData.get("phone") ?? "").trim();
+  const network = String(formData.get("network") ?? "mtn");
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("qm_open_withdrawal", {
+    p_amount: amount,
+    p_phone: phone,
+    p_network: network,
+  });
+  if (error) return { ok: false, error: friendlyError(error.message) };
+
+  revalidatePath("/");
+  revalidatePath("/withdraw");
+  revalidatePath("/records");
+  return { ok: true };
+}
+
+/** Move earnings (available) into the recharge wallet. */
+export async function transferToRecharge(prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const amount = toNumber(formData.get("amount"));
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("qm_transfer_to_recharge", { p_amount: amount });
+  if (error) return { ok: false, error: friendlyError(error.message) };
+  revalidatePath("/");
+  revalidatePath("/transfer");
+  revalidatePath("/records");
+  return { ok: true };
+}
+
+/** Daily check-in reward (replay-safe per platform day). */
+export async function claimCheckin(): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("qm_checkin");
+  if (error) return { ok: false, error: friendlyError(error.message) };
+  revalidatePath("/");
+  return { ok: true };
+}

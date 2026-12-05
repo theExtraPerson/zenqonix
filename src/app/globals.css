@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+/*
+  Zeqonix Bots design tokens.
+  Dark is the default theme; a [data-theme="light"] override is applied on <html>.
+  Royal blue + gold, mirroring the Zeqonix brand boards.
+*/
+
+:root,
+[data-theme="dark"] {
+  --background: #0a1330;
+  --card: #10204a;
+  --card-2: #16295c;
+  --foreground: #eaf0fb;
+  --muted: #16295c;
+  --muted-foreground: #9fb2d6;
+  --border: #24356b;
+  --primary: #1e50d0;
+  --primary-foreground: #ffffff;
+  --accent: #6ea8ff;
+  --gold: #ffc400;
+  --success: #22c55e;
+  --danger: #ef4444;
+  --ring: #1e50d0;
+}
+
+[data-theme="light"] {
+  --background: #eef2fb;
+  --card: #ffffff;
+  --card-2: #f2f6ff;
+  --foreground: #0a1f4b;
+  --muted: #e6ecf8;
+  --muted-foreground: #56698f;
+  --border: #d3ddf0;
+  --primary: #103a9e;
+  --primary-foreground: #ffffff;
+  --accent: #103a9e;
+  --gold: #e0a800;
+  --success: #16a34a;
+  --danger: #dc2626;
+  --ring: #103a9e;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-gold: var(--gold);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+/* Serif-feel numeric display used on balance / price headings (matches the clone). */
+.numeral {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* Micro uppercase label */
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.68rem;
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+/* Balance hero gradient */
+.balance-hero {
+  background: linear-gradient(135deg, #1e50d0 0%, #0a2a80 100%);
+  border-radius: 1.25rem;
+  position: relative;
+  overflow: hidden;
+}
+.balance-hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--gold);
+}
+
+/* Hide scrollbars on horizontal carousels/tab strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.pulse-dot {
+  animation: pulse-dot 1.4s ease-in-out infinite;
+}
+
+/* Compact form control used in admin editors */
+.input {
+  width: 100%;
+  margin-top: 2px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.85rem;
+  outline: none;
+}
+.input:focus {
+  box-shadow: 0 0 0 2px var(--primary);
+}
