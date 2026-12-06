@@ -39,7 +39,7 @@ export const RULE_FALLBACK: MoneyRules = {
   withdrawal_fee_percent: 15,
   withdrawal_opens_at: "08:00",
   withdrawal_closes_at: "09:00",
-  earnings_mature_at: "09:00",
+  earnings_mature_at: "21:00",
   registration_bonus: 0,
   deposit_bonus: 500,
   checkin_bonus: 0,

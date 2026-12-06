@@ -5,6 +5,7 @@ import { getDashboard } from "@/lib/data";
 import { AppShell } from "@/components/shell/AppShell";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CopyButton, ShareButton } from "@/components/ui/CopyButton";
+import { brand } from "@/lib/brand";
 import { formatUGX } from "@/lib/money";
 
 export default async function InvitePage() {
@@ -31,7 +32,11 @@ export default async function InvitePage() {
         <p className="eyebrow mt-4">My invite link</p>
         <p className="mt-1 truncate text-sm text-muted-foreground">{inviteLink}</p>
         <div className="mt-2 flex gap-2">
-          <ShareButton value={inviteLink} />
+          <ShareButton
+            value={inviteLink}
+            title={`Join ${brand.name}`}
+            text={`Join me on ${brand.name} — use my code ${p.referral_code} when you sign up.`}
+          />
           <CopyButton value={inviteLink} label="Copy link" />
         </div>
       </section>

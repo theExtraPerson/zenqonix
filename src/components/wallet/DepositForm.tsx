@@ -6,11 +6,18 @@ import type { ActionResult } from "@/lib/money";
 import type { MoneyRules } from "@/lib/supabase/config";
 import { formatUGX } from "@/lib/money";
 
-const CHIPS = [5000, 10000, 20000, 50000];
+const QUICK_AMOUNTS = [5000, 10000, 20000, 50000];
 
 export function DepositForm({ rules }: { rules: MoneyRules }) {
   const [state, formAction, pending] = useActionState<ActionResult | null, FormData>(createDeposit, null);
   const [amount, setAmount] = useState(0);
+  // Chips must respect the live min/max so nobody taps a doomed amount.
+  const chips = QUICK_AMOUNTS.filter(
+    (c) => c >= rules.min_deposit && c <= rules.max_deposit,
+  );
+  if (!chips.includes(rules.min_deposit) && rules.min_deposit <= rules.max_deposit) {
+    chips.unshift(rules.min_deposit);
+  }
 
   return (
     <form action={formAction} className="card space-y-4 p-5">
@@ -28,7 +35,7 @@ export function DepositForm({ rules }: { rules: MoneyRules }) {
           Minimum {formatUGX(rules.min_deposit)}. Maximum {formatUGX(rules.max_deposit)}.
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {CHIPS.map((c) => (
+          {chips.map((c) => (
             <button
               key={c}
               type="button"

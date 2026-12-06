@@ -122,7 +122,7 @@ export default async function HomePage() {
       </section>
 
       <p className="mt-4 text-center text-xs text-muted-foreground">
-        Returns at 9AM. Level 1 pays {dash.rules.referral_rate_l1}%, level 2 pays {dash.rules.referral_rate_l2}%.
+        Returns daily at 9PM (21:00 EAT). Level 1 pays {dash.rules.referral_rate_l1}%, level 2 pays {dash.rules.referral_rate_l2}%.
       </p>
     </AppShell>
   );

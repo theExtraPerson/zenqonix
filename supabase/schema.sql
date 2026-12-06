@@ -192,10 +192,10 @@ insert into public.plans (slug,name,amount,daily_return,duration_days,badge,week
   ('zen2','Zen2',10000,1000,20,'TRADE',0,true,2),
   ('zen3','Zen3',50000,4200,21,'TRADE',0,true,3),
   ('zen4','Zen4',100000,8400,22,'TRADE',0,true,4),
-  ('zen5','Zen5',150000,10500,25,'AUTO',0,true,5),
-  ('zen6','Zen6',250000,21400,26,'AUTO',0,true,6),
-  ('zen7','Zen7',350000,31070,27,'AUTO',0,true,7),
-  ('zen8','Zen8',500000,40400,30,'AUTO',0,true,8)
+  ('zen5','Zen5',150000,10500,25,'VIP',0,true,5),
+  ('zen6','Zen6',250000,21400,26,'VIP',0,true,6),
+  ('zen7','Zen7',350000,31070,27,'VIP',0,true,7),
+  ('zen8','Zen8',500000,40400,30,'VIP',0,true,8)
 on conflict (slug) do update
   set name = excluded.name,
       amount = excluded.amount,

@@ -22,9 +22,21 @@ export default function AboutPage() {
         <p className="eyebrow">{brand.tagline}</p>
       </div>
 
+      {/* Brand artwork */}
+      <section className="mb-4 overflow-hidden rounded-2xl ring-1 ring-border">
+        <img
+          src="/brand/branding.jpg"
+          alt={`${brand.name} branding`}
+          className="w-full object-cover"
+        />
+      </section>
+
       <div className="card mb-4 space-y-3 p-5 text-sm leading-relaxed">
         <p>{brand.about.intro}</p>
         <p>{brand.about.robots}</p>
+        <p className="text-muted-foreground">
+          {brand.about.vision} {brand.about.mission}
+        </p>
       </div>
 
       <div className="card mb-4 space-y-3 p-5 text-sm">
@@ -43,7 +55,7 @@ export default function AboutPage() {
         <dl className="space-y-2 text-sm">
           <Row k="Daily return" v="Each product pays its listed daily income" />
           <Row k="Term" v="Set on the product, from 20 to 30 days" />
-          <Row k="Payout time" v="9AM daily, Africa/Kampala" />
+          <Row k="Payout time" v="9PM (21:00 EAT), daily" />
           <Row k="Deposit bonus" v="UGX 500 credited on every deposit" />
           <Row k="Referral commission" v="10% level 1 · 0.5% level 2, after they invest" />
           <Row k="Withdrawals" v="From UGX 5,000, with a 15% fee · 8AM–9AM" />

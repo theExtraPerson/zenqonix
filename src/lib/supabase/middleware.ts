@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 const PUBLIC_ROUTES = new Set([
+  "/welcome",
   "/login",
   "/register",
   "/about",

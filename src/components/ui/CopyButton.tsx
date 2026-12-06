@@ -21,11 +21,19 @@ export function CopyButton({ value, label = "Copy" }: { value: string; label?: s
   );
 }
 
-export function ShareButton({ value }: { value: string }) {
+export function ShareButton({
+  value,
+  title,
+  text,
+}: {
+  value: string;
+  title?: string;
+  text?: string;
+}) {
   async function share() {
     try {
-      if (navigator.share) await navigator.share({ url: value });
-      else await navigator.clipboard.writeText(value);
+      if (navigator.share) await navigator.share({ title, text, url: value });
+      else await navigator.clipboard.writeText(text ? `${text} ${value}` : value);
     } catch {}
   }
   return (

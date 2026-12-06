@@ -37,7 +37,7 @@ export default async function ProductsPage() {
         <p className="eyebrow">Products</p>
         <h1 className="text-2xl font-bold">Trading products</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Daily income at 9AM · deposits and withdrawals are automatic
+          Daily income at 9PM · deposits and withdrawals are automatic
         </p>
       </div>
 
@@ -56,7 +56,7 @@ export default async function ProductsPage() {
       ) : (
         <section className="card mb-4 p-5">
           <p className="text-sm text-muted-foreground">
-            You have no active plan yet. Activate a product below to start earning daily returns at 9AM.
+            You have no active plan yet. Activate a product below to start earning daily returns at 9PM.
           </p>
         </section>
       )}
@@ -72,7 +72,7 @@ export default async function ProductsPage() {
                 <span
                   className={
                     "rounded-full px-2.5 py-0.5 text-[11px] font-bold " +
-                    (plan.badge === "AUTO" ? "bg-gold text-black" : "bg-muted text-muted-foreground")
+                    (plan.badge === "AUTO" || plan.badge === "VIP" ? "bg-gold text-black" : "bg-muted text-muted-foreground")
                   }
                 >
                   {plan.badge}
@@ -84,7 +84,7 @@ export default async function ProductsPage() {
                 <dd className="text-right numeral">{formatUGX(plan.amount)}</dd>
                 <dt className="text-muted-foreground">Days</dt>
                 <dd className="text-right">{plan.duration_days}</dd>
-                <dt className="text-muted-foreground">Daily at 9AM</dt>
+                <dt className="text-muted-foreground">Daily at 9PM</dt>
                 <dd className="text-right">{formatUGX(plan.daily_return)}</dd>
                 <dt className="text-muted-foreground">Total return</dt>
                 <dd className="text-right numeral text-success">{formatUGX(total)}</dd>

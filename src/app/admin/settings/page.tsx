@@ -38,10 +38,10 @@ export default async function AdminSettings() {
         <SettingField
           settingKey="earnings_mature_at"
           label="Daily credit time"
-          value={v("earnings_mature_at", "09:00")}
-          hint="The daily return is credited at this local hour (9AM)."
+          value={v("earnings_mature_at", "21:00")}
+          hint="The daily return is credited at this local hour (9PM / 21:00 EAT)."
         />
-        <SettingField settingKey="registration_bonus" label="Registration bonus" value={v("registration_bonus", "0")} hint="0 disables" />
+        <SettingField settingKey="registration_bonus" label="Registration bonus" value={v("registration_bonus", "0")} hint="0 disables — the 500 UGX bonus is the DEPOSIT bonus, not signup" />
         <SettingField settingKey="deposit_bonus" label="Deposit bonus" value={v("deposit_bonus", "500")} hint="Credited to available on each settled top-up" />
         <SettingField settingKey="checkin_bonus" label="Daily check-in reward" value={v("checkin_bonus", "0")} hint="0 disables" />
         <SettingField settingKey="referral_rate_l1" label="Referral rate L1 %" value={v("referral_rate_l1", "10")} />

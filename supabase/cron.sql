@@ -2,8 +2,8 @@
 -- Zeqonix Bots — cron.sql
 -- The daily credit is scheduled INSIDE the database (Vercel Cron is deprecated).
 -- qm_pay_due_days() pays every investment whose next maturity <= now(), so an
--- hourly tick reliably lands the 09:00 (9AM) credit and catches up any missed
--- night. Requires the pg_cron extension (enable it in Supabase Database ->
+-- hourly tick reliably lands the 21:00 (9PM EAT) credit and catches up any
+-- missed night. Requires the pg_cron extension (enable it in Supabase Database ->
 -- Extensions). /api/settle remains the manual / external fallback.
 -- =============================================================================
 

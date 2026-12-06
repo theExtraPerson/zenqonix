@@ -15,7 +15,7 @@
   --muted: #16295c;
   --muted-foreground: #9fb2d6;
   --border: #24356b;
-  --primary: #1e50d0;
+  --primary: #677db6ff;
   --primary-foreground: #ffffff;
   --accent: #6ea8ff;
   --gold: #ffc400;
@@ -32,13 +32,13 @@
   --muted: #e6ecf8;
   --muted-foreground: #56698f;
   --border: #d3ddf0;
-  --primary: #103a9e;
+  --primary: #6a81b8ff;
   --primary-foreground: #ffffff;
-  --accent: #103a9e;
+  --accent: #7290d6ff;
   --gold: #e0a800;
   --success: #16a34a;
   --danger: #dc2626;
-  --ring: #103a9e;
+  --ring: #6a81b6ff;
 }
 
 @theme inline {

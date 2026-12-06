@@ -54,7 +54,8 @@ export function PlanForm({ plan = {} }: { plan?: P }) {
               <span className="eyebrow">Badge</span>
               <select name="badge" defaultValue={plan.badge ?? "TRADE"} className="input">
                 <option>TRADE</option>
-                <option>5% WEEKENDS</option>
+                <option>AUTO</option>
+                <option>VIP</option>
               </select>
             </label>
             <label className="text-xs">

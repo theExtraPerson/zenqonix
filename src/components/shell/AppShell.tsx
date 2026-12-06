@@ -6,13 +6,13 @@ import { useEffect, useState } from "react";
 import { brand } from "@/lib/brand";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
-const TOP_NAV = [
-  { href: "/", label: "Home" },
-  { href: "/deposit", label: "Deposit" },
-  { href: "/withdraw", label: "Withdraw" },
-  { href: "/products", label: "Products" },
-  { href: "/team", label: "Team" },
-];
+// const TOP_NAV = [
+//   { href: "/", label: "Home" },
+//   { href: "/deposit", label: "Deposit" },
+//   { href: "/withdraw", label: "Withdraw" },
+//   { href: "/products", label: "Products" },
+//   { href: "/team", label: "Team" },
+// ];
 
 const DRAWER_MENU = [
   { href: "/", label: "Dashboard" },
@@ -82,22 +82,8 @@ export function AppShell({
           ☰
         </button>
         <Link href="/" aria-label={brand.name} className="shrink-0">
-          <img src="/brand/logo.jpg" alt={brand.name} className="h-8 w-8 rounded-lg object-cover ring-1 ring-border" />
+          <h2 className="h-8 w-8 rounded-lg text-primary-foreground ring-border">{brand.name}<span className="sr-only text-gold">BOTS</span></h2>
         </Link>
-        <nav className="no-scrollbar flex flex-1 items-center gap-4 overflow-x-auto text-sm">
-          {TOP_NAV.map((t) => (
-            <Link
-              key={t.href}
-              href={t.href}
-              className={
-                "whitespace-nowrap " +
-                (pathname === t.href ? "font-semibold text-accent" : "text-muted-foreground")
-              }
-            >
-              {t.label}
-            </Link>
-          ))}
-        </nav>
         <ThemeToggle />
       </header>
 

@@ -6,7 +6,7 @@ import { brand } from "@/lib/brand";
 const FAQ = [
   {
     q: "When do my returns arrive?",
-    a: "Every day at 9AM Kampala time, for the term of the product you activated. Returns are credited automatically — there is nothing to press.",
+    a: "Every day at 9PM (21:00) Kampala/EAT time, for the term of the product you activated. Returns are credited automatically — there is nothing to press.",
   },
   {
     q: "My deposit has not arrived.",

@@ -4,7 +4,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 /**
  * src/lib/gateway/shashura.ts — the single server-only mobile-money client.
  * Docs: https://shashura.com/developers
- *   POST /auth            -> Bearer token (client_id + client_secret, valid 1h)
+ *   POST /auth            -> Bearer token (client_id + client_secret + the env
+ *                            headers, valid 1h; no X-Target-Environment = INVALID_APP)
  *   POST /requestToPay    -> collections (deposits). 202 + data.tid, awaits PIN
  *   POST /disburse        -> payouts (withdrawals). Airtel=TS instant, MTN=PENDING
  *   POST /refund          -> reverse a settled collection (principal only, fee kept)
@@ -38,7 +39,15 @@ async function getToken(): Promise<string> {
   if (tokenCache && tokenCache.exp > Date.now() + 30_000) return tokenCache.token;
   const res = await fetch(`${BASE}/auth`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    // /auth MUST carry the env headers too: without X-Target-Environment the
+    // gateway answers HTTP 200 + {code:"INVALID_APP","Application not found
+    // for  mode"} and no token.
+    headers: {
+      "content-type": "application/json",
+      "X-CLIENT-ID": CLIENT_ID,
+      "X-Target-Environment": TARGET_ENV,
+      "X-COUNTRY": COUNTRY,
+    },
     body: JSON.stringify({ client_id: CLIENT_ID, client_secret: CLIENT_SECRET }),
   });
   const json: any = await res.json().catch(() => ({}));
@@ -46,7 +55,13 @@ async function getToken(): Promise<string> {
     throw new Error(`GATEWAY_AUTH: Could not sign in to the payment gateway (${json?.code ?? res.status}).`);
   }
   const token = json?.data?.access_token ?? json?.access_token ?? json?.accessToken;
-  if (!token) throw new Error("GATEWAY_AUTH: no access_token in gateway response.");
+  if (!token) {
+    // Shashura returns 200 + {status:401, code, message} for auth failures —
+    // surface its real code/message instead of the generic "no access_token".
+    const code = json?.code ?? "GATEWAY_AUTH";
+    const message = json?.message ?? "Payment gateway rejected the credentials.";
+    throw new Error(`${code}: ${message}`);
+  }
   const expiresIn = Number(json?.data?.expires_in ?? 3600) * 1000;
   tokenCache = { token, exp: Date.now() + expiresIn };
   return token;

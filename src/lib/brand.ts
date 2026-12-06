@@ -20,8 +20,8 @@ export const brand = {
   timezone: "Africa/Kampala",
 
   support: {
-    telegramSupport: "https://t.me/zeqonixbots",
-    telegramChannel: "https://t.me/zeqonixbots",
+    telegramSupport: "https://t.me/+zzaK-vqwIz05YWI0",
+    telegramChannel: "https://t.me/+zzaK-vqwIz05YWI0",
     handle: "@zeqonixbots",
   },
 
@@ -51,7 +51,7 @@ export const brand = {
   ],
 } as const;
 
-export type PlanBadge = "TRADE" | "AUTO";
+export type PlanBadge = "TRADE" | "AUTO" | "VIP";
 
 export type Plan = {
   slug: string;
@@ -73,10 +73,10 @@ export const PLANS: Plan[] = [
   { slug: "zen2", name: "Zen2", amount: 10000,  daily_return: 1000,   duration_days: 20, badge: "TRADE", weekend_cashback: 0, sort_order: 2 },
   { slug: "zen3", name: "Zen3", amount: 50000,  daily_return: 4200,   duration_days: 21, badge: "TRADE", weekend_cashback: 0, sort_order: 3 },
   { slug: "zen4", name: "Zen4", amount: 100000, daily_return: 8400,   duration_days: 22, badge: "TRADE", weekend_cashback: 0, sort_order: 4 },
-  { slug: "zen5", name: "Zen5", amount: 150000, daily_return: 10500,  duration_days: 25, badge: "AUTO",  weekend_cashback: 0, sort_order: 5 },
-  { slug: "zen6", name: "Zen6", amount: 250000, daily_return: 21400,  duration_days: 26, badge: "AUTO",  weekend_cashback: 0, sort_order: 6 },
-  { slug: "zen7", name: "Zen7", amount: 350000, daily_return: 31070,  duration_days: 27, badge: "AUTO",  weekend_cashback: 0, sort_order: 7 },
-  { slug: "zen8", name: "Zen8", amount: 500000, daily_return: 40400,  duration_days: 30, badge: "AUTO",  weekend_cashback: 0, sort_order: 8 },
+  { slug: "zen5", name: "Zen5", amount: 150000, daily_return: 10500,  duration_days: 25, badge: "VIP",  weekend_cashback: 0, sort_order: 5 },
+  { slug: "zen6", name: "Zen6", amount: 250000, daily_return: 21400,  duration_days: 26, badge: "VIP",  weekend_cashback: 0, sort_order: 6 },
+  { slug: "zen7", name: "Zen7", amount: 350000, daily_return: 31070,  duration_days: 27, badge: "VIP",  weekend_cashback: 0, sort_order: 7 },
+  { slug: "zen8", name: "Zen8", amount: 500000, daily_return: 40400,  duration_days: 30, badge: "VIP",  weekend_cashback: 0, sort_order: 8 },
 ];
 
 /** Derived helpers used across product cards. */

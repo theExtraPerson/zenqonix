@@ -114,6 +114,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             </>
           )}
         </p>
+        <p className="mt-2 text-center text-xs text-muted-foreground">
+          New here?{" "}
+          <Link href="/welcome" className="font-semibold text-accent">
+            See how {brand.shortName} works
+          </Link>
+        </p>
       </div>
     </div>
   );

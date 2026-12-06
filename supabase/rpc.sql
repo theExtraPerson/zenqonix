@@ -46,7 +46,7 @@ $$;
 create or replace function public.qm_maturity_at(p_started_at timestamptz, p_day_index int)
 returns timestamptz language sql stable as $$
   declare
-    v_hour   time := public.qm_setting_text('earnings_mature_at', '09:00')::time;
+    v_hour   time := public.qm_setting_text('earnings_mature_at', '21:00')::time;
     v_local  timestamp := p_started_at at time zone 'Africa/Kampala';
     v_day    date := (v_local::date + p_day_index);
     v_naive  timestamp := v_day::timestamp + v_hour;
@@ -307,8 +307,8 @@ begin
   v_min := public.qm_setting_number('min_deposit', 5000);
   v_max := public.qm_setting_number('max_deposit', 10000000);
   if p_amount is null or p_amount <= 0 then raise exception 'INVALID_AMOUNT: Enter a valid amount.'; end if;
-  if p_amount < v_min then raise exception 'MIN_DEPOSIT: Minimum deposit is '||v_min||'.'; end if;
-  if p_amount > v_max then raise exception 'MAX_DEPOSIT: Maximum deposit is '||v_max||'.'; end if;
+  if p_amount < v_min then raise exception 'MIN_DEPOSIT: Minimum deposit is %', v_min; end if;
+  if p_amount > v_max then raise exception 'MAX_DEPOSIT: Maximum deposit is %', v_max; end if;
   if p_phone is null or length(trim(p_phone)) < 9 then raise exception 'INVALID_AMOUNT: Enter a valid mobile money number.'; end if;
 
   insert into deposits (user_id, amount, phone, network, status)
@@ -507,7 +507,7 @@ returns jsonb language sql stable as $$
     'withdrawal_fee_percent', public.qm_setting_number('withdrawal_fee_percent', 15),
     'withdrawal_opens_at', public.qm_setting_text('withdrawal_opens_at','08:00'),
     'withdrawal_closes_at', public.qm_setting_text('withdrawal_closes_at','09:00'),
-    'earnings_mature_at', public.qm_setting_text('earnings_mature_at','09:00'),
+    'earnings_mature_at', public.qm_setting_text('earnings_mature_at','21:00'),
     'registration_bonus', public.qm_setting_number('registration_bonus', 0),
     'deposit_bonus', public.qm_setting_number('deposit_bonus', 500),
     'checkin_bonus', public.qm_setting_number('checkin_bonus', 0),
@@ -687,3 +687,7 @@ revoke all on function public.qm_hook_shashura(uuid,text,text,text,numeric,numer
 grant execute on function public.qm_hook_shashura(uuid,text,text,text,numeric,numeric,jsonb) to service_role;
 
 grant execute on function public.qm_dashboard() to authenticated;
+
+
+
+
