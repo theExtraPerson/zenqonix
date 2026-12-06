@@ -32,8 +32,8 @@ insert into public.platform_settings (key, value) values
   ('weekend_cashback_min_amount','100000'),
   ('platform_frozen','false'),
   ('freeze_message','Money movement is paused while we close the books.'),
-  ('telegram_support','https://t.me/zeqonixbots'),
-  ('telegram_channel','https://t.me/zeqonixbots'),
+  ('telegram_support','https://t.me/+zzaK-vqwIz05YWI0'),
+  ('telegram_channel','https://t.me/+zzaK-vqwIz05YWI0'),
   ('telegram_handle','@zeqonixbots')
 on conflict (key) do nothing;
 

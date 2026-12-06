@@ -371,7 +371,7 @@ returns uuid language plpgsql security definer set search_path = public as $$
 begin
   if v_uid is null then raise exception 'FORBIDDEN: Not signed in.'; end if;
   if public.qm_setting_bool('platform_frozen', false) then
-    raise exception 'PLATFORM_FROZEN: '||public.qm_setting_text('freeze_message','Money movement is paused.');
+    raise exception 'PLATFORM_FROZEN: %', public.qm_setting_text('freeze_message','Money movement is paused.');
   end if;
 
   select * into v_profile from profiles where user_id = v_uid for update;
@@ -387,19 +387,19 @@ begin
   v_close := public.qm_setting_text('withdrawal_closes_at','09:00')::time;
   v_now := public.qm_clock();
   if v_now::time < v_open or v_now::time >= v_close then
-    raise exception 'WITHDRAWAL_CLOSED: Withdrawals run '||v_open||' to '||v_close||' local time. Deposits and investing stay open.';
+    raise exception 'WITHDRAWAL_CLOSED: Withdrawals run % to % local time. Deposits and investing stay open.', v_open, v_close;
   end if;
 
   v_min := public.qm_setting_number('min_withdrawal', 5000);
   if p_amount is null or p_amount <= 0 then raise exception 'INVALID_AMOUNT: Enter a valid amount.'; end if;
-  if p_amount < v_min then raise exception 'MIN_WITHDRAWAL: Minimum withdrawal is '||v_min||'.'; end if;
+  if p_amount < v_min then raise exception 'MIN_WITHDRAWAL: Minimum withdrawal is %.', v_min; end if;
 
   v_fee_pct := public.qm_setting_number('withdrawal_fee_percent', 15);
   v_fee := round(p_amount * v_fee_pct / 100.0, 2);
   v_net := p_amount - v_fee;
 
   if v_profile.available_balance < p_amount then
-    raise exception 'INSUFFICIENT_BALANCE: You can withdraw up to '||v_profile.available_balance||'.';
+    raise exception 'INSUFFICIENT_BALANCE: You can withdraw up to %.', v_profile.available_balance;
   end if;
 
   insert into withdrawals (user_id, amount, fee, net_amount, phone, network, status)
