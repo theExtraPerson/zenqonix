@@ -24,6 +24,8 @@
   --primary-foreground: #011b2f;  /* navy ink on gold (AA) */
   --accent: #ffd358;              /* Mustard */
   --gold: #ffb915;
+  --brand-name: #5aa2e8;          /* wordmark blue, bright on oxford */
+  --brand-bots: #ffb915;          /* wordmark gold half */
   --success: #22c55e;
   --danger: #ef4444;
   --ring: #ffb915;
@@ -41,6 +43,8 @@
   --primary-foreground: #fdfbf4;
   --accent: #b07e00;              /* darkened gold, readable as links */
   --gold: #e0a100;
+  --brand-name: #003f66;          /* indigo dye wordmark half */
+  --brand-bots: #b07e00;          /* deep gold half, holds on cream */
   --success: #16a34a;
   --danger: #dc2626;
   --ring: #003f66;
@@ -58,6 +62,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
   --color-gold: var(--gold);
+  --color-brand-name: var(--brand-name);
+  --color-brand-bots: var(--brand-bots);
   --color-success: var(--success);
   --color-danger: var(--danger);
 

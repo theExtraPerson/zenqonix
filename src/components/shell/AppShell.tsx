@@ -81,8 +81,11 @@ export function AppShell({
         >
           ☰
         </button>
-        <Link href="/" aria-label={brand.name} className="shrink-0">
-          <h2 className="h-8 w-8 rounded-lg text-primary-foreground ring-border">{brand.name}<span className="sr-only text-gold">BOTS</span></h2>
+        <Link href="/" aria-label={brand.name} className="min-w-0 flex-1 text-center">
+          <h2 className="truncate text-2xl font-extrabold leading-none tracking-tight">
+            <span className="text-brand-name">{brand.shortName}</span>{" "}
+            <span className="text-brand-bots">Bots</span>
+          </h2>
         </Link>
         <ThemeToggle />
       </header>
