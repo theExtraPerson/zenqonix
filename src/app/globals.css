@@ -3,42 +3,47 @@
 /*
   Zeqonix Bots design tokens.
   Dark is the default theme; a [data-theme="light"] override is applied on <html>.
-  Royal blue + gold, mirroring the Zeqonix brand boards.
+  Palette from public/brand/goldblue_pallete.jpg:
+  Selective yellow #FFB915, Mustard #FFD358, Indigo dye #003F66,
+  Prussian blue #002A45, Oxford blue #011B2F.
+  Balance: dark mode lets GOLD lead (yellow CTAs glow on Oxford navy);
+  light mode lets BLUE lead (indigo CTAs hold contrast on cream, gold
+  stays as the brand trim/accent so the app feels the same in both).
 */
 
 :root,
 [data-theme="dark"] {
-  --background: #0a1330;
-  --card: #10204a;
-  --card-2: #16295c;
-  --foreground: #eaf0fb;
-  --muted: #16295c;
-  --muted-foreground: #9fb2d6;
-  --border: #24356b;
-  --primary: #677db6ff;
-  --primary-foreground: #ffffff;
-  --accent: #6ea8ff;
-  --gold: #ffc400;
+  --background: #011b2f;          /* Oxford Blue */
+  --card: #002a45;                /* Prussian Blue */
+  --card-2: #003f66;              /* Indigo dye */
+  --foreground: #e9f1f7;          /* cool white */
+  --muted: #003f66;
+  --muted-foreground: #94adc2;    /* blue-grey */
+  --border: #164266;              /* indigo lifted */
+  --primary: #ffb915;             /* Selective Yellow */
+  --primary-foreground: #011b2f;  /* navy ink on gold (AA) */
+  --accent: #ffd358;              /* Mustard */
+  --gold: #ffb915;
   --success: #22c55e;
   --danger: #ef4444;
-  --ring: #1e50d0;
+  --ring: #ffb915;
 }
 
 [data-theme="light"] {
-  --background: #eef2fb;
+  --background: #f8f2e4;          /* gold-tinted cream */
   --card: #ffffff;
-  --card-2: #f2f6ff;
-  --foreground: #0a1f4b;
-  --muted: #e6ecf8;
-  --muted-foreground: #56698f;
-  --border: #d3ddf0;
-  --primary: #6a81b8ff;
-  --primary-foreground: #ffffff;
-  --accent: #7290d6ff;
-  --gold: #e0a800;
+  --card-2: #fcf6e3;
+  --foreground: #011b2f;          /* Oxford Blue as ink */
+  --muted: #f1e7cc;
+  --muted-foreground: #52697d;    /* slate */
+  --border: #e2d3a5;              /* mustard hairline */
+  --primary: #003f66;             /* Indigo dye (gold washes out on cream) */
+  --primary-foreground: #fdfbf4;
+  --accent: #b07e00;              /* darkened gold, readable as links */
+  --gold: #e0a100;
   --success: #16a34a;
   --danger: #dc2626;
-  --ring: #6a81b6ff;
+  --ring: #003f66;
 }
 
 @theme inline {
@@ -56,8 +61,8 @@
   --color-success: var(--success);
   --color-danger: var(--danger);
 
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 html,
@@ -71,10 +76,10 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Serif-feel numeric display used on balance / price headings (matches the clone). */
+/* Rounded display numerals for balance / price headings (Nunito ExtraBold). */
 .numeral {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 700;
+  font-family: var(--font-sans);
+  font-weight: 800;
   letter-spacing: 0.01em;
 }
 
@@ -92,12 +97,15 @@ body {
   border: 1px solid var(--border);
   border-radius: 1rem;
 }
-/* Balance hero gradient */
+/* Balance hero gradient (indigo dye -> oxford blue; light mode deepens toward prussian) */
 .balance-hero {
-  background: linear-gradient(135deg, #1e50d0 0%, #0a2a80 100%);
+  background: linear-gradient(135deg, #003f66 0%, #011b2f 100%);
   border-radius: 1.25rem;
   position: relative;
   overflow: hidden;
+}
+[data-theme="light"] .balance-hero {
+  background: linear-gradient(135deg, #003f66 0%, #002a45 100%);
 }
 .balance-hero::before {
   content: "";

@@ -7,8 +7,8 @@
  */
 
 export const brand = {
-  name: "Zeqonix Bots",
-  shortName: "Zeqonix",
+  name: "Zenqonix Bots",
+  shortName: "Zenqonix",
   tagline: "Trade • Earn • Prosper",
   founded: "2026",
   market: "Uganda",
