@@ -28,7 +28,7 @@ export default async function HomePage() {
 
   return (
     <AppShell name={p.name} referralCode={p.referral_code}>
-      <p className="mb-3 text-lg">Hello, {p.name.split(" ")[0]}</p>
+      <p className="mb-3 text-lg">Hello, {(p.name || "Member").split(" ")[0]}</p>
 
       {/* Balance hero */}
       <section className="balance-hero p-5 text-white">

@@ -19,7 +19,11 @@ export async function getDashboard(): Promise<Dashboard | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("qm_dashboard");
   if (error || !data) return null;
-  return data as unknown as Dashboard;
+  // qm_dashboard returns '{}' for "no session" and for auth users that have no
+  // profile row; pages assume profile exists, so treat both as signed out.
+  const dash = data as Partial<Dashboard>;
+  if (!dash.profile) return null;
+  return dash as Dashboard;
 }
 
 /** The active product catalogue. */

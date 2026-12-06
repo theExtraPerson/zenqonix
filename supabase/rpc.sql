@@ -155,6 +155,21 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- One-time backfill: auth users that predate the trigger (or were created in
+-- the dashboard) get the profile row they are missing. Idempotent.
+insert into public.profiles (user_id, name, username, referral_code, referred_by)
+select
+  u.id,
+  coalesce(nullif(u.raw_user_meta_data->>'name',''), 'Member'),
+  nullif(u.raw_user_meta_data->>'username',''),
+  'ZQ' || substr(upper(replace(u.id::text,'-','')), 1, 6),
+  (select p.user_id from public.profiles p
+    where p.referral_code = nullif(u.raw_user_meta_data->>'referral_code',''))
+from auth.users u
+left join public.profiles p on p.user_id = u.id
+where p.user_id is null
+on conflict do nothing;
+
 -- ---------------------------------------------------------------------------
 -- qm_create_investment — activate a product. Debit recharge, snapshot the plan,
 -- open a cycle, pay 2-level referral commission. Member entry point.
@@ -526,6 +541,10 @@ returns jsonb language plpgsql security definer set search_path = public as $$
   begin
     if v_uid is null then return '{}'::jsonb; end if;
     select * into v_profile from profiles where user_id = v_uid;
+    -- Auth user with no profile row (created before the trigger existed, or by
+    -- hand in the dashboard): behave like "no session" so the app redirects to
+    -- login instead of shipping nulls the pages would crash on.
+    if v_profile.user_id is null then return '{}'::jsonb; end if;
 
     select coalesce(sum(amount),0) into v_on_hold from withdrawals
       where user_id = v_uid and status in ('pending','processing');
