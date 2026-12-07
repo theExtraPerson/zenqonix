@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zeqonix Bots — rpc.sql
+-- Zenqonix Bots — rpc.sql
 -- The money engine. Every balance change is a security-definer function.
 -- Rules: read auth.uid() inside; row-lock before mutating; raise named
 -- exceptions (CODE: sentence); credit ledger + balance in the same function;
@@ -142,7 +142,7 @@ returns trigger language plpgsql security definer set search_path = public as $$
     v_bonus := public.qm_setting_number('registration_bonus', 0);
     if v_bonus > 0 then
       perform public.qm_ledger(new.id, 'registration_bonus', 'in', 'available', v_bonus,
-        'Registration bonus', 'Welcome to Zeqonix Bots', 'REG-'||new.id::text);
+        'Registration bonus', 'Welcome to Zenqonix Bots', 'REG-'||new.id::text);
       update profiles set total_earned = total_earned + v_bonus where user_id = new.id;
     end if;
 
@@ -171,8 +171,80 @@ where p.user_id is null
 on conflict do nothing;
 
 -- ---------------------------------------------------------------------------
+-- qm_pay_referrals — THE single commission funnel (Dec 2026 rule: commissions
+-- are DEPOSIT-triggered). Walks the member's upline two levels and pays
+-- L1/L2 of the trigger amount into the available wallet. Idempotent: the
+-- referral_commissions unique keys make a repeat payout for the same entity
+-- impossible. Internal; revoked from clients.
+--   p_source: 'deposit' (live rule) | 'investment' (legacy rows only)
+-- ---------------------------------------------------------------------------
+create or replace function public.qm_pay_referrals(
+  p_member uuid, p_base numeric, p_source text,
+  p_investment uuid default null, p_deposit uuid default null
+)
+returns integer language plpgsql security definer set search_path = public as $$
+  declare
+    v_name text; v_ref1 uuid; v_ref2 uuid;
+    v_rate1 numeric; v_rate2 numeric;
+    v_pct1 text; v_pct2 text;
+    v_amt1 numeric; v_amt2 numeric;
+    v_entity uuid := coalesce(p_deposit, p_investment);
+    v_paid integer := 0;
+  begin
+    if p_base is null or p_base <= 0 or v_entity is null then return 0; end if;
+    select name, referred_by into v_name, v_ref1 from profiles where user_id = p_member;
+    if v_ref1 is null then return 0; end if;
+
+    v_rate1 := public.qm_setting_number('referral_rate_l1', 10) / 100.0;
+    v_rate2 := public.qm_setting_number('referral_rate_l2', 0.5) / 100.0;
+    v_pct1 := trim(trailing '.' from trim(trailing '0' from (v_rate1 * 100)::text));
+    v_pct2 := trim(trailing '.' from trim(trailing '0' from (v_rate2 * 100)::text));
+
+    -- level 1
+    v_amt1 := round(p_base * v_rate1, 2);
+    if v_amt1 > 0 then
+      insert into referral_commissions (investment_id, deposit_id, user_id, beneficiary, level, rate, amount)
+      values (p_investment, p_deposit, p_member, v_ref1, 1, v_rate1, v_amt1)
+      on conflict do nothing;
+      if found then  -- found=false means the (entity,beneficiary,level) row already existed
+        perform public.qm_ledger(v_ref1, 'referral', 'in', 'available', v_amt1,
+          'Team commission',
+          'Level 1 ('||v_pct1||'%) — '||coalesce(v_name,'member')||' '||p_source,
+          'REFD-'||v_entity::text||'-1');
+        update profiles set referral_earned = referral_earned + v_amt1 where user_id = v_ref1;
+        v_paid := v_paid + 1;
+      end if;
+    end if;
+
+    -- level 2
+    select referred_by into v_ref2 from profiles where user_id = v_ref1;
+    if v_ref2 is not null then
+      v_amt2 := round(p_base * v_rate2, 2);
+      if v_amt2 > 0 then
+        insert into referral_commissions (investment_id, deposit_id, user_id, beneficiary, level, rate, amount)
+        values (p_investment, p_deposit, p_member, v_ref2, 2, v_rate2, v_amt2)
+        on conflict do nothing;
+        if found then
+          perform public.qm_ledger(v_ref2, 'referral', 'in', 'available', v_amt2,
+            'Team commission',
+            'Level 2 ('||v_pct2||'%) — '||coalesce(v_name,'member')||' '||p_source,
+            'REFD-'||v_entity::text||'-2');
+          update profiles set referral_earned = referral_earned + v_amt2 where user_id = v_ref2;
+          v_paid := v_paid + 1;
+        end if;
+      end if;
+    end if;
+
+    return v_paid;
+  end;
+$$;
+revoke all on function public.qm_pay_referrals(uuid,numeric,text,uuid,uuid) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
 -- qm_create_investment — activate a product. Debit recharge, snapshot the plan,
--- open a cycle, pay 2-level referral commission. Member entry point.
+-- open a cycle. Referral commission is NOT paid here anymore (Dec 2026): it is
+-- paid by qm_deposit_credited_core when the member's deposit settles.
+-- Member entry point.
 -- ---------------------------------------------------------------------------
 create or replace function public.qm_create_investment(p_slug text)
 returns uuid language plpgsql security definer set search_path = public as $$
@@ -181,8 +253,6 @@ returns uuid language plpgsql security definer set search_path = public as $$
     v_profile profiles%rowtype;
     v_plan plans%rowtype;
     v_inv_id uuid;
-    v_ref1 uuid; v_ref2 uuid;
-    v_rate1 numeric; v_rate2 numeric; v_amt1 numeric; v_amt2 numeric;
     v_frozen boolean;
   begin
     if v_uid is null then raise exception 'FORBIDDEN: Not signed in.'; end if;
@@ -211,34 +281,6 @@ returns uuid language plpgsql security definer set search_path = public as $$
       'Product activated', v_plan.name, 'INV-'||v_inv_id::text,
       jsonb_build_object('investment_id', v_inv_id, 'plan', v_plan.slug));
     update profiles set total_invested = total_invested + v_plan.amount where user_id = v_uid;
-
-    -- referral commission (paid the instant a plan activates)
-    v_rate1 := public.qm_setting_number('referral_rate_l1', 10) / 100.0;
-    v_rate2 := public.qm_setting_number('referral_rate_l2', 0.5) / 100.0;
-
-    select referred_by into v_ref1 from profiles where user_id = v_uid;
-    if v_ref1 is not null then
-      v_amt1 := round(v_plan.amount * v_rate1, 2);
-      if v_amt1 > 0 and not exists (select 1 from referral_commissions where investment_id = v_inv_id and beneficiary = v_ref1 and level = 1) then
-        insert into referral_commissions (investment_id, user_id, beneficiary, level, rate, amount)
-        values (v_inv_id, v_uid, v_ref1, 1, v_rate1, v_amt1) on conflict do nothing;
-        perform public.qm_ledger(v_ref1, 'referral', 'in', 'available', v_amt1,
-          'Team commission', 'Level 1 (10%) — '||v_profile.name, 'REF-'||v_inv_id::text||'-1');
-        update profiles set referral_earned = referral_earned + v_amt1 where user_id = v_ref1;
-      end if;
-
-      select referred_by into v_ref2 from profiles where user_id = v_ref1;
-      if v_ref2 is not null then
-        v_amt2 := round(v_plan.amount * v_rate2, 2);
-        if v_amt2 > 0 and not exists (select 1 from referral_commissions where investment_id = v_inv_id and beneficiary = v_ref2 and level = 2) then
-          insert into referral_commissions (investment_id, user_id, beneficiary, level, rate, amount)
-          values (v_inv_id, v_uid, v_ref2, 2, v_rate2, v_amt2) on conflict do nothing;
-          perform public.qm_ledger(v_ref2, 'referral', 'in', 'available', v_amt2,
-            'Team commission', 'Level 2 (0.5%) — '||v_profile.name, 'REF-'||v_inv_id::text||'-2');
-          update profiles set referral_earned = referral_earned + v_amt2 where user_id = v_ref2;
-        end if;
-      end if;
-    end if;
 
     return v_inv_id;
   end;
@@ -315,7 +357,9 @@ begin
   values (v_uid, p_amount, trim(p_phone), coalesce(nullif(p_network,''),'mtn'), 'pending')
   returning id into v_id;
 
-  update deposits set reference = 'DEP-'||v_id::text||'-'||floor(extract(epoch from now()))::text where id = v_id;
+  -- MUST equal the reference sent to Shashura in requestToPay (`DEP-<uuid>`),
+  -- otherwise desk enquiries and gateway-side lookups find nothing.
+  update deposits set reference = 'DEP-'||v_id::text where id = v_id;
   return v_id;
 end;
 $$;
@@ -349,6 +393,11 @@ begin
       'Deposit bonus', 'Bonus on your '||v_dep.network||' top-up', 'DEPB-'||v_dep.id::text);
     update profiles set total_earned = total_earned + v_bonus where user_id = v_uid;
   end if;
+
+  -- referral commission on the settled deposit (Dec 2026 rule): L1/L2 of the
+  -- deposited amount, paid up the chain of the DEPOSITING member. Idempotent
+  -- via the referral_commissions unique keys + the status short-circuit above.
+  perform public.qm_pay_referrals(v_uid, v_dep.amount, 'deposit', null, v_dep.id);
 
   update deposits set status='completed', settled_at=now(), gateway_state='credited' where id = p_deposit_id;
   return 1;
@@ -604,15 +653,17 @@ returns jsonb language plpgsql security definer set search_path = public as $$
       'team', (select coalesce(jsonb_agg(jsonb_build_object(
           'user_id', p.user_id, 'name', p.name, 'referral_code', p.referral_code,
           'level', lvl, 'joined_at', p.created_at, 'invested_amount', inv,
-          'commission', com, 'status', case when inv > 0 then 'active' else 'awaiting' end) order by p.created_at desc), '[]'::jsonb)
+          'commission', com, 'status', case when dep > 0 then 'active' else 'awaiting' end) order by p.created_at desc), '[]'::jsonb)
         from (
           select p1.user_id, p1.name, p1.referral_code, p1.created_at, 1::smallint as lvl,
                  coalesce((select sum(amount) from investments i where i.user_id = p1.user_id),0) as inv,
+                 coalesce((select sum(amount) from deposits d where d.user_id = p1.user_id and d.status = 'completed'),0) as dep,
                  coalesce((select sum(amount) from referral_commissions c where c.beneficiary = v_uid and c.user_id = p1.user_id and c.level = 1),0) as com
             from profiles p1 where p1.referred_by = v_uid
           union all
           select p2.user_id, p2.name, p2.referral_code, p2.created_at, 2::smallint as lvl,
                  coalesce((select sum(amount) from investments i where i.user_id = p2.user_id),0) as inv,
+                 coalesce((select sum(amount) from deposits d where d.user_id = p2.user_id and d.status = 'completed'),0) as dep,
                  coalesce((select sum(amount) from referral_commissions c where c.beneficiary = v_uid and c.user_id = p2.user_id and c.level = 2),0) as com
             from profiles p2
             join profiles m on m.user_id = p2.referred_by

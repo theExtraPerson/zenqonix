@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zeqonix Bots — admin.sql
+-- Zenqonix Bots — admin.sql
 -- platform_settings (the money-rule authority) + admins (membership = admin)
 -- + audit log + guard + all admin RPCs + first-admin bootstrap seed.
 -- Run AFTER schema.sql and rpc.sql.
@@ -34,7 +34,7 @@ insert into public.platform_settings (key, value) values
   ('freeze_message','Money movement is paused while we close the books.'),
   ('telegram_support','https://t.me/+zzaK-vqwIz05YWI0'),
   ('telegram_channel','https://t.me/+zzaK-vqwIz05YWI0'),
-  ('telegram_handle','@zeqonixbots')
+  ('telegram_handle','@zenqonixbots')
 on conflict (key) do nothing;
 
 -- ---------------------------------------------------------------------------

@@ -36,8 +36,8 @@ export default async function TeamPage() {
       </section>
 
       <p className="mb-4 text-xs text-muted-foreground">
-        Level 1 pays {dash.rules.referral_rate_l1}% and level 2 pays {dash.rules.referral_rate_l2}% of a
-        successful product purchase. A signup or a deposit alone does not pay commission.
+        Level 1 pays {dash.rules.referral_rate_l1}% and level 2 pays {dash.rules.referral_rate_l2}% of every
+        successful deposit your referee makes. Commission lands the moment the deposit is confirmed.
       </p>
 
       <TeamView team={dash.team} rateL1={dash.rules.referral_rate_l1} rateL2={dash.rules.referral_rate_l2} />

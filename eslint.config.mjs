@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Operational node scripts (CommonJS diagnostics/fixes for the live DB):
+    "scripts/**",
   ]),
 ]);
 

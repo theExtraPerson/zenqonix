@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://zenqonix.vercel.app"),
   title: `${brand.name} | ${brand.tagline}`,
   description:
-    "Automated crypto-mining and trading. Activate a product, earn a fixed daily return at 9AM, deposit and withdraw automatically via mobile money, and invite to earn commission.",
+    "Automated crypto-mining and trading. Activate a product, earn a fixed daily return at 9PM (21:00 EAT), deposit and withdraw automatically via mobile money, and invite to earn commission.",
   applicationName: brand.name,
   manifest: "/manifest.webmanifest",
   appleWebApp: {
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: `${brand.name} | ${brand.tagline}`,
-    description: "Trade smarter with automated bots. Fixed daily returns at 9AM.",
+    description: "Trade smarter with automated bots. Fixed daily returns at 9PM (21:00 EAT).",
     images: ["/brand/logo.jpg"],
   },
   other: {
@@ -56,7 +56,8 @@ export const viewport: Viewport = {
 };
 
 // Set the persisted theme before paint to avoid a flash. Dark is the default.
-const THEME_BOOTSTRAP = `(function(){try{var t=localStorage.getItem('zeqonix_theme')||'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;
+// Reads the zenqonix_theme key, falling back to the legacy zeqonix_theme one.
+const THEME_BOOTSTRAP = `(function(){try{var t=localStorage.getItem('zenqonix_theme')||localStorage.getItem('zeqonix_theme')||'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

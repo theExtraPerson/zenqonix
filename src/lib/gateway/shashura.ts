@@ -163,7 +163,7 @@ export async function disburse(input: {
     msisdn: normalizeMsisdn(input.phone),
     amount: input.amount,
     reference,
-    remarks: input.remarks ?? "Zeqonix Bots payout",
+    remarks: input.remarks ?? "Zenqonix Bots payout",
   });
   return toResult(json, "PENDING");
 }

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zeqonix Bots — schema.sql
+-- Zenqonix Bots — schema.sql
 -- Data model: six money tables + queues + referral + check-in.
 -- Append-only ledger; RLS on every table; money writes happen ONLY in rpc.sql.
 -- Run this first, then rpc.sql, then admin.sql.
@@ -158,20 +158,28 @@ create table if not exists public.payment_events (
 );
 
 -- ---------------------------------------------------------------------------
--- referral_commissions — unique (investment_id, user_id, level) => cannot pay twice.
+-- referral_commissions — one row per payout. Commissions are DEPOSIT-triggered
+-- (Dec 2026 rule): the referee's settled top-up pays L1/L2. investment_id
+-- stays for legacy activation-triggered rows. Exactly one entity per row;
+-- unique (entity, beneficiary, level) => cannot pay twice.
 -- ---------------------------------------------------------------------------
 create table if not exists public.referral_commissions (
   id            uuid primary key default gen_random_uuid(),
-  investment_id uuid not null references public.investments (id) on delete cascade,
+  investment_id uuid references public.investments (id) on delete cascade,
+  deposit_id    uuid references public.deposits (id) on delete cascade,
   user_id       uuid not null references public.profiles (user_id) on delete cascade,
   beneficiary   uuid not null references public.profiles (user_id) on delete cascade,
   level         smallint not null check (level in (1,2)),
   rate          numeric(6,4) not null,
   amount        numeric(14,2) not null,
   created_at    timestamptz not null default now(),
-  unique (investment_id, beneficiary, level)
+  constraint referral_commissions_entity_check
+    check ((investment_id is not null) <> (deposit_id is not null)),
+  constraint referral_commissions_investment_uniq unique (investment_id, beneficiary, level),
+  constraint referral_commissions_deposit_uniq unique (deposit_id, beneficiary, level)
 );
 create index if not exists referral_beneficiary_idx on public.referral_commissions (beneficiary, level);
+create index if not exists referral_deposit_idx on public.referral_commissions (deposit_id);
 
 -- ---------------------------------------------------------------------------
 -- checkins — daily check-in reward, replay-safe per platform day.
@@ -206,7 +214,7 @@ on conflict (slug) do update
       is_active = excluded.is_active,
       sort_order = excluded.sort_order;
 
--- Retire any legacy catalogue rows (e.g. old qm*) not in the Zeqonix board.
+-- Retire any legacy catalogue rows (e.g. old qm*) not in the Zenqonix board.
 update public.plans
    set is_active = false
  where slug not in ('zen1','zen2','zen3','zen4','zen5','zen6','zen7','zen8');

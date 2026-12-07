@@ -1,29 +1,51 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-/** Header theme toggle. Persists to localStorage and flips [data-theme] on <html>. */
+/**
+ * Header theme toggle. Persists to localStorage and flips [data-theme] on <html>.
+ * The theme lives in a tiny external store so the button always mirrors the
+ * attribute set by the pre-paint bootstrap script in layout.tsx (no setState
+ * in an effect, no hydration mismatch — SSR snapshot is the default "dark").
+ */
+type Theme = "dark" | "light";
+
+let current: Theme = "dark";
+const listeners = new Set<() => void>();
+
+if (typeof document !== "undefined") {
+  current = (document.documentElement.getAttribute("data-theme") as Theme) || "dark";
+}
+
+function subscribe(cb: () => void) {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+
+function getSnapshot(): Theme {
+  return current;
+}
+
+function getServerSnapshot(): Theme {
+  return "dark";
+}
+
+function applyTheme(next: Theme) {
+  current = next;
+  document.documentElement.setAttribute("data-theme", next);
+  try {
+    localStorage.setItem("zenqonix_theme", next);
+  } catch {}
+  listeners.forEach((l) => l());
+}
+
 export function ThemeToggle({ className = "" }: { className?: string }) {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-
-  useEffect(() => {
-    const current = (document.documentElement.getAttribute("data-theme") as "dark" | "light") || "dark";
-    setTheme(current);
-  }, []);
-
-  function toggle() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.setAttribute("data-theme", next);
-    try {
-      localStorage.setItem("zeqonix_theme", next);
-    } catch {}
-  }
+  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   return (
     <button
       type="button"
-      onClick={toggle}
+      onClick={() => applyTheme(theme === "dark" ? "light" : "dark")}
       aria-label="Change theme"
       title="Change theme"
       className={

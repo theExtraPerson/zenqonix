@@ -1,5 +1,5 @@
 /**
- * brand.ts — single source of truth for the Zeqonix Bots clone.
+ * brand.ts — single source of truth for the Zenqonix Bots clone.
  * Name, currency, support links, referral copy and the product catalogue.
  * These values are the CODE FALLBACK only; the live authority is the
  * `platform_settings` row in Supabase (see supabase/admin.sql) which an admin
@@ -22,18 +22,18 @@ export const brand = {
   support: {
     telegramSupport: "https://t.me/+zzaK-vqwIz05YWI0",
     telegramChannel: "https://t.me/+zzaK-vqwIz05YWI0",
-    handle: "@zeqonixbots",
+    handle: "@zenqonixbots",
   },
 
   referral: {
     level1Percent: 10,
     level2Percent: 0.5,
-    copy: "Level 1 pays 10% and level 2 pays 0.5% of a successful product purchase. A signup or a deposit alone does not pay commission.",
+    copy: "Level 1 pays 10% and level 2 pays 0.5% of every successful deposit your referee makes. Commission lands the moment the deposit is confirmed — a signup alone does not pay.",
   },
 
   about: {
     intro:
-      "Zeqonix Bots is a quantitative and qualitative automated crypto-mining platform that helps users earn money through trading by eliminating guesswork.",
+      "Zenqonix Bots is a quantitative and qualitative automated crypto-mining platform that helps users earn money through trading by eliminating guesswork.",
     robots:
       "Our trading bots combine algorithmic analysis, market trends and sentiment signals to run automated decisions, so trading becomes systematic instead of something you have to monitor manually.",
     vision: "Create extraordinary millionaires by 2030.",
@@ -65,7 +65,7 @@ export type Plan = {
 };
 
 /**
- * The published catalogue (mirrors the Zeqonix products board).
+ * The published catalogue (mirrors the Zenqonix products board).
  * TOTAL INCOME = daily_return × duration_days.
  */
 export const PLANS: Plan[] = [

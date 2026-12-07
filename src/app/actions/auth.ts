@@ -5,7 +5,9 @@ import { friendlyError, type ActionResult } from "@/lib/money";
 
 /**
  * Auth uses username-mapped-to-email so login is just handle + password.
- * The email domain is internal and never shown to the member.
+ * The email domain is internal and never shown to the member. The legacy
+ * "zeqonix" domain stays on purpose: every existing account's email embeds
+ * it, so changing it would lock members out. Override via env if ever moved.
  */
 const EMAIL_DOMAIN = process.env.SUPABASE_AUTH_EMAIL_DOMAIN ?? "auth.zeqonix.app";
 

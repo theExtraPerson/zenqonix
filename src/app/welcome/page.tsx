@@ -23,7 +23,7 @@ const STEPS = [
   { n: "1", t: "Create your account", d: "Pick a username and password — under a minute." },
   { n: "2", t: "Top up with mobile money", d: "From UGX 5,000 via MTN or Airtel, plus UGX 500 bonus on every deposit." },
   { n: "3", t: "Activate a product", d: "Plans from UGX 5,000, each with a fixed daily return for 20–30 days." },
-  { n: "4", t: "Earn at 9PM, invite to earn more", d: "Daily rewards reflect at 21:00 EAT. 10% level 1 and 0.5% level 2 commission." },
+  { n: "4", t: "Earn at 9PM, invite to earn more", d: "Daily rewards reflect at 21:00 EAT. 10% level 1 and 0.5% level 2 commission on every deposit your referee makes." },
 ];
 
 export default async function WelcomePage({

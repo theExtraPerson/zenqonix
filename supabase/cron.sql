@@ -1,5 +1,5 @@
 -- =============================================================================
--- Zeqonix Bots — cron.sql
+-- Zenqonix Bots — cron.sql
 -- The daily credit is scheduled INSIDE the database (Vercel Cron is deprecated).
 -- qm_pay_due_days() pays every investment whose next maturity <= now(), so an
 -- hourly tick reliably lands the 21:00 (9PM EAT) credit and catches up any

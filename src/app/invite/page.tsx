@@ -14,7 +14,7 @@ export default async function InvitePage() {
   const p = dash.profile;
 
   const h = await headers();
-  const host = h.get("host") || "zeqonix.vercel.app";
+  const host = h.get("host") || "zenqonix.vercel.app";
   const proto = h.get("x-forwarded-proto") || "https";
   const inviteLink = `${proto}://${host}/invite/${p.referral_code}`;
 
@@ -47,18 +47,18 @@ export default async function InvitePage() {
           <li>
             <p className="font-semibold">L1 — {dash.rules.referral_rate_l1}%</p>
             <p className="text-muted-foreground">
-              Paid when someone who used your code successfully activates a product.
+              Paid the moment someone who used your code completes a deposit.
             </p>
           </li>
           <li>
             <p className="font-semibold">L2 — {dash.rules.referral_rate_l2}%</p>
             <p className="text-muted-foreground">
-              Paid when their invite invests, using that member&apos;s own code.
+              Paid when your L1 member&apos;s own referee completes a deposit.
             </p>
           </li>
         </ul>
         <p className="mt-3 text-xs text-muted-foreground">
-          Commission lands in your wallet only after that investment succeeds. A signup or a deposit does not pay
+          Commission lands in your wallet the instant that deposit is confirmed. A signup alone does not pay
           it.
         </p>
       </section>

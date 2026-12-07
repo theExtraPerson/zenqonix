@@ -1,4 +1,4 @@
-# Zeqonix Bots
+# Zenqonix Bots
 
 A UGX "earn" PWA — automated crypto-mining/trading bots with mobile-money
 deposits, fixed daily-return products (Zen1–Zen8), two-level referral
@@ -6,7 +6,7 @@ commission, and a full operations desk. Built with **Next.js (App Router) +
 React + Tailwind + Supabase**, following the architecture in `SKILL.md` and the
 branding/rules in `public/brand/`.
 
-**Brand:** Zeqonix Bots · "Trade • Earn • Prosper" · royal blue + gold · origin
+**Brand:** Zenqonix Bots · "Trade • Earn • Prosper" · royal blue + gold · origin
 Brazil · CEO Zeno.
 
 ## Stack
@@ -21,9 +21,9 @@ Brazil · CEO Zeno.
 - Minimum trading / deposit: **5,000 UGX**
 - Minimum withdrawal: **5,000 UGX** (15% fee)
 - **Deposit bonus: 500 UGX** credited to the available wallet on each settled top-up
-- Earnings (daily credit) mature at **9AM** (09:00 Africa/Kampala)
+- Earnings (daily credit) mature at **9PM** (21:00 Africa/Kampala)
 - Withdrawal window: **8AM–9AM** only. Deposits, investing and transfers stay open 24/7.
-- Referral commission: **Level 1 = 10%, Level 2 = 0.5%** (paid when a downline activates a product)
+- Referral commission: **Level 1 = 10%, Level 2 = 0.5%** (paid when a downline member's deposit settles)
 
 ## Money architecture (see `SKILL.md`)
 
@@ -33,7 +33,7 @@ Brazil · CEO Zeno.
 - **Two wallets**: `recharge_balance` (deposits land here, products activate from
   here) and `available_balance` (earnings/referrals/bonus, withdrawable).
 - **Daily credit engine**: `qm_pay_due_days()` pays each active cycle's due day
-  ("Day N of D") at `earnings_mature_at` (09:00), scheduled by `pg_cron`
+  ("Day N of D") at `earnings_mature_at` (21:00), scheduled by `pg_cron`
   (`supabase/cron.sql`) with `/api/settle` and an admin button as fallback.
 - **Window gating (the 503 fix)**: ONLY withdrawals are window-gated
   (08:00–09:00). Deposits, investing and transfers check only the platform freeze.
@@ -46,6 +46,9 @@ Brazil · CEO Zeno.
 3. In Supabase SQL editor, run in order:
    `supabase/schema.sql` → `supabase/rpc.sql` → `supabase/admin.sql` → `supabase/cron.sql`.
    `admin.sql` bootstraps the first admin from the member named `jamie_bondd`.
+   Existing databases: run `supabase/migration_001_dec2026.sql` then
+   `supabase/migration_002_dec2026.sql` (deposit-triggered referral commission,
+   brand sweep, settings pins) instead of a fresh install.
 4. `npm run dev` → http://localhost:3000
 
 ## Scripts

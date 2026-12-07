@@ -39,6 +39,11 @@ const TABS = [
   { href: "/mine", label: "Table", icon: "📊" },
 ];
 
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => void;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
+
 export function AppShell({
   children,
   name,
@@ -48,11 +53,53 @@ export function AppShell({
   name?: string;
   referralCode?: string;
 }) {
+  const [installed, setInstalled] = useState(false);
+  return (
+    <ShellInner installed={installed} setInstalled={setInstalled} name={name} referralCode={referralCode}>
+      {children}
+    </ShellInner>
+  );
+}
+
+function ShellInner({
+  children,
+  name,
+  referralCode,
+  installed,
+  setInstalled,
+}: {
+  children: React.ReactNode;
+  name?: string;
+  referralCode?: string;
+  installed: boolean;
+  setInstalled: (v: boolean) => void;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  // The install prompt fires once, early — while the drawer (and its button)
+  // is still closed. Capture it here, at shell level, so InstallButton can
+  // use it whenever the drawer opens.
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
-  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => setDeferredPrompt(null);
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (standalone) setInstalled(true);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function logout() {
     const { createClient } = await import("@/lib/supabase/client");
@@ -115,6 +162,7 @@ export function AppShell({
                 <li key={m.href + m.label}>
                   <Link
                     href={m.href}
+                    onClick={() => setMenuOpen(false)}
                     className={
                       "block rounded-lg px-3 py-2 text-sm " +
                       (pathname === m.href ? "bg-muted font-semibold" : "hover:bg-muted")
@@ -132,6 +180,7 @@ export function AppShell({
                 <li key={m.href}>
                   <Link
                     href={m.href}
+                    onClick={() => setMenuOpen(false)}
                     className={
                       "block rounded-lg px-3 py-2 text-sm " +
                       (pathname === m.href ? "bg-muted font-semibold" : "hover:bg-muted")
@@ -144,7 +193,12 @@ export function AppShell({
             </ul>
 
             <div className="space-y-2">
-              <InstallButton />
+              <InstallButton
+                deferred={deferredPrompt}
+                installed={installed}
+                onInstalled={() => setInstalled(true)}
+                onChoiceMade={() => setDeferredPrompt(null)}
+              />
               <button
                 onClick={logout}
                 className="w-full rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-muted"
@@ -198,39 +252,46 @@ export function AppShell({
   );
 }
 
-function InstallButton() {
-  const [deferred, setDeferred] = useState<any>(null);
-  const [installed, setInstalled] = useState(false);
-
-  useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferred(e);
-    };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    if (window.matchMedia("(display-mode: standalone)").matches) setInstalled(true);
-    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
-  }, []);
+function InstallButton({
+  deferred,
+  installed,
+  onInstalled,
+  onChoiceMade,
+}: {
+  deferred: BeforeInstallPromptEvent | null;
+  installed: boolean;
+  onInstalled: () => void;
+  onChoiceMade: () => void;
+}) {
+  const [helpOpen, setHelpOpen] = useState(false);
 
   async function install() {
     if (!deferred) {
-      // iOS / already-installed fallback
-      alert("To install: open your browser menu and choose “Add to Home Screen”.");
+      // iOS Safari (and any browser that withheld the prompt): manual steps.
+      setHelpOpen((s) => !s);
       return;
     }
     deferred.prompt();
-    await deferred.userChoice;
-    setDeferred(null);
-    setInstalled(true);
+    const choice = await deferred.userChoice;
+    if (choice?.outcome === "accepted") onInstalled();
+    onChoiceMade();
   }
 
   if (installed) return null;
   return (
-    <button
-      onClick={install}
-      className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"
-    >
-      Download app
-    </button>
+    <div>
+      <button
+        onClick={install}
+        className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"
+      >
+        {deferred ? "Download app" : "How to install"}
+      </button>
+      {helpOpen && !deferred && (
+        <p className="mt-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+          iPhone/iPad: tap the Share button in Safari, then “Add to Home Screen”. Android
+          Chrome: open the browser menu and choose “Install app”.
+        </p>
+      )}
+    </div>
   );
 }

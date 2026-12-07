@@ -4,14 +4,14 @@ import { brand } from "@/lib/brand";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: `${brand.name} | ${brand.tagline}`,
-    short_name: "Zeqonix",
-    description: "Automated crypto-mining bots. Earn a fixed daily return at 9AM.",
+    short_name: brand.shortName,
+    description: "Automated crypto-mining bots. Earn a fixed daily return at 9PM (21:00 EAT), paid out via mobile money.",
     id: "/",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#011b2f",
+    background_color: "#011B2F",
     theme_color: "#011B2F",
     lang: "en-UG",
     categories: ["finance", "productivity"],

@@ -24,7 +24,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       <header className="mb-6 flex items-center justify-between">
         <div>
           <p className="eyebrow">Operations desk</p>
-          <h1 className="text-2xl font-bold">Zeqonix Admin</h1>
+          <h1 className="text-2xl font-bold">Zenqonix Admin</h1>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/" className="rounded-lg border border-border px-3 py-2 text-sm">

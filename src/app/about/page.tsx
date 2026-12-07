@@ -57,7 +57,7 @@ export default function AboutPage() {
           <Row k="Term" v="Set on the product, from 20 to 30 days" />
           <Row k="Payout time" v="9PM (21:00 EAT), daily" />
           <Row k="Deposit bonus" v="UGX 500 credited on every deposit" />
-          <Row k="Referral commission" v="10% level 1 · 0.5% level 2, after they invest" />
+          <Row k="Referral commission" v="10% level 1 · 0.5% level 2, on every deposit they make" />
           <Row k="Withdrawals" v="From UGX 5,000, with a 15% fee · 8AM–9AM" />
         </dl>
       </div>

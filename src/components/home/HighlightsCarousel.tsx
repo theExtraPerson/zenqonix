@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MoneyRules } from "@/lib/supabase/config";
 import { formatUGX } from "@/lib/money";
 
@@ -8,7 +8,7 @@ import { formatUGX } from "@/lib/money";
 function buildSlides(r: MoneyRules) {
   return [
     { title: "Deposit bonus", body: `Get ${formatUGX(r.deposit_bonus)} credited the moment your deposit lands.`, accent: true },
-    { title: "Invite & earn", body: `Level 1 pays ${r.referral_rate_l1}% and level 2 pays ${r.referral_rate_l2}% when they invest.` },
+    { title: "Invite & earn", body: `Level 1 pays ${r.referral_rate_l1}% and level 2 pays ${r.referral_rate_l2}% the moment your referee's deposit lands.` },
     { title: "Daily returns", body: `Every product pays its income daily at ${r.earnings_mature_at}, Kampala time.` },
     { title: "Withdrawals", body: `Open ${r.withdrawal_opens_at}–${r.withdrawal_closes_at}. Fee ${r.withdrawal_fee_percent}%. Deposits & investing never close.` },
     { title: "Automated bots", body: `Quantitative and qualitative trading that removes the guesswork — you just activate and earn.` },
@@ -30,14 +30,16 @@ export function HighlightsCarousel({ rules }: { rules: MoneyRules }) {
     if (Math.abs(dx) > 40) setI((p) => (p + (dx < 0 ? 1 : slides.length - 1)) % slides.length);
   }
 
-  let touchX = 0;
+  // Touch start x — a ref, not a render-scope variable: it is written from
+  // event handlers between renders.
+  const touchX = useRef(0);
 
   return (
     <section className="mt-4">
       <div
         className="no-scrollbar overflow-hidden rounded-2xl"
-        onTouchStart={(e) => (touchX = e.touches[0].clientX)}
-        onTouchEnd={(e) => onTouch(e.changedTouches[0].clientX, touchX)}
+        onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+        onTouchEnd={(e) => onTouch(e.changedTouches[0].clientX, touchX.current)}
       >
         <div className="flex transition-transform duration-500" style={{ transform: `translateX(-${i * 100}%)` }}>
           {slides.map((s, idx) => (
