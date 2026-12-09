@@ -1,25 +1,31 @@
 -- =============================================================================
 -- Zenqonix Bots — cron.sql
--- The daily credit is scheduled INSIDE the database (Vercel Cron is deprecated).
--- qm_pay_due_days() pays every investment whose next maturity <= now(), so an
--- hourly tick reliably lands the 21:00 (9PM EAT) credit and catches up any
--- missed night. NOTE: this CHECKS hourly, it does not CREDIT hourly — each
--- day's maturity is pinned to earnings_mature_at (21:00 EAT), so the 21:00
--- tick credits on time and the other 23 ticks find nothing due. If the 21:00
--- run is ever missed, the next hour catches up (the RPC pays ALL overdue days
--- in one pass) instead of losing a day. Requires the pg_cron extension (enable
--- it in Supabase Database -> Extensions). /api/settle remains the manual /
--- external fallback.
+-- Daily credits are scheduled INSIDE the database. qm_pay_due_days() pays every
+-- investment whose next 21:00 EAT maturity <= now().
+--
+-- pg_cron uses UTC. 21:00 Africa/Kampala = 18:00 UTC, so the dedicated job
+-- fires at 18:05 UTC. An hourly catch-up job pays any missed night on the next
+-- tick instead of losing a day.
+--
+-- Enable pg_cron in Supabase: Database → Extensions → pg_cron. Without that,
+-- NOTHING auto-credits — only the admin "Run daily payouts" button and
+-- GET/POST /api/settle (Vercel Cron fallback) will.
 -- =============================================================================
 
 create extension if not exists pg_cron;
 
--- Unschedule first so re-running is idempotent.
-select cron.unschedule('qm-daily-payout')
-where exists (select 1 from cron.job where jobname = 'qm-daily-payout');
+select cron.unschedule(jobid)
+from cron.job
+where jobname in ('qm-daily-payout', 'qm-payout-at-2100-eat');
+
+select cron.schedule(
+  'qm-payout-at-2100-eat',
+  '5 18 * * *',                 -- 21:05 EAT (18:05 UTC)
+  $$ select public.qm_pay_due_days(); $$
+);
 
 select cron.schedule(
   'qm-daily-payout',
-  '0 * * * *',                 -- every hour, on the hour
+  '0 * * * *',                 -- hourly catch-up
   $$ select public.qm_pay_due_days(); $$
 );

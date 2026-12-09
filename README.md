@@ -46,9 +46,11 @@ Brazil · CEO Zeno.
 3. In Supabase SQL editor, run in order:
    `supabase/schema.sql` → `supabase/rpc.sql` → `supabase/admin.sql` → `supabase/cron.sql`.
    `admin.sql` bootstraps the first admin from the member named `jamie_bondd`.
-   Existing databases: run `supabase/migration_001_dec2026.sql` then
-   `supabase/migration_002_dec2026.sql` (deposit-triggered referral commission,
-   brand sweep, settings pins) instead of a fresh install.
+   Existing databases: run `supabase/migration_001_dec2026.sql`,
+   `supabase/migration_002_dec2026.sql`, then `supabase/migration_003_dec2026.sql`
+   (fixes 21:00 daily credits + pg_cron). Enable **pg_cron** in the Supabase
+   dashboard, and set `SETTLE_SECRET` or `CRON_SECRET` so Vercel Cron can
+   call `/api/settle` as a fallback.
 4. `npm run dev` → http://localhost:3000
 
 ## Scripts

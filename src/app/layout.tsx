@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Nunito } from "next/font/google";
 import { brand } from "@/lib/brand";
+import { RegisterSW } from "@/components/pwa/RegisterSW";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -70,7 +71,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
       </head>
-      <body className="min-h-full flex flex-col bg-background text-foreground">{children}</body>
+      <body className="min-h-full flex flex-col bg-background text-foreground">
+        <RegisterSW />
+        {children}
+      </body>
     </html>
   );
 }

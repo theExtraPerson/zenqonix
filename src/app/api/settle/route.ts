@@ -2,16 +2,18 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * POST /api/settle
- * Runs the daily-credit maturity loop. Scheduled inside the database via
- * pg_cron (see supabase/cron.sql); this route is the manual / external
- * fallback (e.g. a Vercel Cron or a curl). Guarded by a private shared secret.
- * Money moves here are NOT gated by the withdrawal window — the loop just
- * credits due earnings.
+ * GET|POST /api/settle
+ * Runs the daily-credit maturity loop. Primary schedule is pg_cron
+ * (supabase/cron.sql). This route is the Vercel Cron / curl fallback.
+ * Vercel Cron is a GET with Authorization: Bearer CRON_SECRET.
+ * Money moves here are NOT gated by the withdrawal window.
  */
-export async function POST(req: Request) {
-  const secret = process.env.SETTLE_SECRET;
-  const provided = req.headers.get("x-settle-secret");
+async function settle(req: Request) {
+  const secret = process.env.SETTLE_SECRET || process.env.CRON_SECRET;
+  const provided =
+    req.headers.get("x-settle-secret") ||
+    req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+
   // Fail CLOSED: with no secret configured, this money-moving endpoint must
   // not run at all — use the admin desk's qm_admin_run_payouts() instead.
   if (!secret) {
@@ -27,4 +29,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
   return NextResponse.json({ ok: true, credits: data });
+}
+
+export async function GET(req: Request) {
+  return settle(req);
+}
+
+export async function POST(req: Request) {
+  return settle(req);
 }

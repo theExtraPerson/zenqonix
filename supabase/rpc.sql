@@ -41,22 +41,26 @@ returns timestamp language sql stable as $$
   select (now() at time zone 'Africa/Kampala');
 $$;
 
--- The k-th daily credit matures on the local calendar day of (start + k) at the
--- configured earnings_mature_at hour, always rolled strictly after started_at.
+-- The k-th daily credit matures at earnings_mature_at (21:00 EAT). Day 1 is the
+-- next 21:00 strictly after activation (same night if they invested before 21:00).
+-- MUST be plpgsql: DECLARE/BEGIN is invalid in LANGUAGE sql and the function
+-- would fail to create, leaving no maturity clock at all.
 create or replace function public.qm_maturity_at(p_started_at timestamptz, p_day_index int)
-returns timestamptz language sql stable as $$
-  declare
-    v_hour   time := public.qm_setting_text('earnings_mature_at', '21:00')::time;
-    v_local  timestamp := p_started_at at time zone 'Africa/Kampala';
-    v_day    date := (v_local::date + p_day_index);
-    v_naive  timestamp := v_day::timestamp + v_hour;
-    v_ts     timestamptz := v_naive at time zone 'Africa/Kampala';
-  begin
-    if v_ts <= p_started_at then
-      v_ts := v_ts + interval '1 day';
-    end if;
-    return v_ts;
-  end;
+returns timestamptz language plpgsql stable as $$
+declare
+  v_hour  time := public.qm_setting_text('earnings_mature_at', '21:00')::time;
+  v_local timestamp := p_started_at at time zone 'Africa/Kampala';
+  v_ts    timestamptz;
+begin
+  v_ts := (v_local::date + v_hour) at time zone 'Africa/Kampala';
+  if v_ts <= p_started_at then
+    v_ts := v_ts + interval '1 day';
+  end if;
+  if p_day_index > 1 then
+    v_ts := v_ts + ((p_day_index - 1) * interval '1 day');
+  end if;
+  return v_ts;
+end;
 $$;
 
 -- ---------------------------------------------------------------------------

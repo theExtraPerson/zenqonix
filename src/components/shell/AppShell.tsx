@@ -263,34 +263,72 @@ function InstallButton({
   onInstalled: () => void;
   onChoiceMade: () => void;
 }) {
-  const [helpOpen, setHelpOpen] = useState(false);
+  const [hint, setHint] = useState<string | null>(null);
 
   async function install() {
-    if (!deferred) {
-      // iOS Safari (and any browser that withheld the prompt): manual steps.
-      setHelpOpen((s) => !s);
+    if (deferred) {
+      await deferred.prompt();
+      const choice = await deferred.userChoice;
+      if (choice?.outcome === "accepted") onInstalled();
+      onChoiceMade();
       return;
     }
-    deferred.prompt();
-    const choice = await deferred.userChoice;
-    if (choice?.outcome === "accepted") onInstalled();
-    onChoiceMade();
+
+    const ua = navigator.userAgent || "";
+    const inApp = /FBAN|FBAV|Instagram|Line\/|Twitter|WhatsApp|TikTok/i.test(ua);
+    if (inApp) {
+      setHint("Open this site in Chrome or Safari first, then tap Download again to add it to your home screen.");
+      return;
+    }
+
+    const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (ios) {
+      // iOS has no install prompt API. Opening the share sheet is the step
+      // that contains “Add to Home Screen”.
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: brand.name,
+            text: `Add ${brand.name} to your home screen`,
+            url: window.location.origin + "/",
+          });
+          return;
+        } catch {
+          // user cancelled share — still show the one tap they need
+        }
+      }
+      setHint("Tap the Share button in Safari, then “Add to Home Screen”.");
+      return;
+    }
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: brand.name,
+          text: `Install ${brand.name}`,
+          url: window.location.origin + "/",
+        });
+        return;
+      } catch {
+        /* cancelled */
+      }
+    }
+
+    setHint("Use your browser menu → Install app / Add to Home Screen.");
   }
 
   if (installed) return null;
   return (
     <div>
       <button
+        type="button"
         onClick={install}
         className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"
       >
-        {deferred ? "Download app" : "How to install"}
+        Download app
       </button>
-      {helpOpen && !deferred && (
-        <p className="mt-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
-          iPhone/iPad: tap the Share button in Safari, then “Add to Home Screen”. Android
-          Chrome: open the browser menu and choose “Install app”.
-        </p>
+      {hint && (
+        <p className="mt-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">{hint}</p>
       )}
     </div>
   );
