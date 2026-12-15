@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { searchMembers } from "@/lib/admin";
 import { formatUGX } from "@/lib/money";
 import { ActionButton } from "@/components/admin/ActionButton";
@@ -23,7 +24,10 @@ export default async function AdminMembers({ searchParams }: { searchParams: Pro
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-semibold">
-                  {m.name} {m.is_banned && <span className="text-xs text-danger">· banned</span>}
+                  <Link href={`/admin/members/${m.user_id}`} className="text-accent">
+                    {m.name}
+                  </Link>{" "}
+                  {m.is_banned && <span className="text-xs text-danger">· banned</span>}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   @{m.username ?? "—"} · code {m.referral_code}

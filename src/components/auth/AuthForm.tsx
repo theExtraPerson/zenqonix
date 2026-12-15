@@ -120,6 +120,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             See how {brand.shortName} works
           </Link>
         </p>
+        <p className="mt-2 text-center text-xs text-muted-foreground">
+          📲{" "}
+          <Link href="/download" className="font-semibold text-accent">
+            Get the app
+          </Link>{" "}
+          — install it on your home screen
+        </p>
       </div>
     </div>
   );

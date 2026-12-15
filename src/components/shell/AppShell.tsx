@@ -5,6 +5,16 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { brand } from "@/lib/brand";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { OfflineBanner } from "@/components/pwa/OfflineBanner";
+import {
+  clearDeferredPrompt,
+  getDeferredPrompt,
+  initInstallPrompt,
+  isInAppBrowser,
+  isStandalone,
+  subscribeInstallPrompt,
+  type BeforeInstallPromptEvent,
+} from "@/lib/pwa";
 
 // const TOP_NAV = [
 //   { href: "/", label: "Home" },
@@ -38,11 +48,6 @@ const TABS = [
   { href: "/orders", label: "Revenue", icon: "📦" },
   { href: "/mine", label: "Table", icon: "📊" },
 ];
-
-type BeforeInstallPromptEvent = Event & {
-  prompt: () => void;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
 
 export function AppShell({
   children,
@@ -78,27 +83,17 @@ function ShellInner({
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   // The install prompt fires once, early — while the drawer (and its button)
-  // is still closed. Capture it here, at shell level, so InstallButton can
-  // use it whenever the drawer opens.
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  // is still closed. RegisterSW captures it into module state; here we just
+  // mirror it so InstallButton can use it whenever the drawer opens.
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(() =>
+    getDeferredPrompt(),
+  );
 
   useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-    const onInstalled = () => setDeferredPrompt(null);
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (standalone) setInstalled(true);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    initInstallPrompt();
+    const unsub = subscribeInstallPrompt(() => setDeferredPrompt(getDeferredPrompt()));
+    if (isStandalone()) setInstalled(true);
+    return unsub;
   }, []);
 
   async function logout() {
@@ -136,6 +131,8 @@ function ShellInner({
         </Link>
         <ThemeToggle />
       </header>
+
+      <OfflineBanner />
 
       {/* Drawer */}
       {menuOpen && (
@@ -270,21 +267,21 @@ function InstallButton({
       await deferred.prompt();
       const choice = await deferred.userChoice;
       if (choice?.outcome === "accepted") onInstalled();
+      clearDeferredPrompt();
       onChoiceMade();
       return;
     }
 
-    const ua = navigator.userAgent || "";
-    const inApp = /FBAN|FBAV|Instagram|Line\/|Twitter|WhatsApp|TikTok/i.test(ua);
-    if (inApp) {
+    if (isInAppBrowser()) {
       setHint("Open this site in Chrome or Safari first, then tap Download again to add it to your home screen.");
       return;
     }
 
+    const ua = navigator.userAgent || "";
     const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (ios) {
       // iOS has no install prompt API. Opening the share sheet is the step
-      // that contains “Add to Home Screen”.
+      // that contains "Add to Home Screen".
       if (navigator.share) {
         try {
           await navigator.share({
@@ -292,12 +289,19 @@ function InstallButton({
             text: `Add ${brand.name} to your home screen`,
             url: window.location.origin + "/",
           });
+          setHint('In the share sheet, scroll and tap "Add to Home Screen", then "Add".');
           return;
         } catch {
-          // user cancelled share — still show the one tap they need
+          // user cancelled share — still show the taps they need
         }
       }
-      setHint("Tap the Share button in Safari, then “Add to Home Screen”.");
+      setHint('Tap the Share button in Safari, then "Add to Home Screen".');
+      return;
+    }
+
+    if (/android/i.test(ua)) {
+      // Android without a captured prompt: exact Chrome menu flow.
+      setHint('Tap the ⋮ menu in Chrome → "Install app" or "Add to Home screen" → Install. Or open the Download app page for the full guide.');
       return;
     }
 
@@ -314,7 +318,7 @@ function InstallButton({
       }
     }
 
-    setHint("Use your browser menu → Install app / Add to Home Screen.");
+    setHint('Tap the install icon (⊕) in your browser\'s address bar, or use the browser menu → "Install app".');
   }
 
   if (installed) return null;

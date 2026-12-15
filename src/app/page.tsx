@@ -5,6 +5,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { LiveMarkets } from "@/components/home/LiveMarkets";
 import { HighlightsCarousel } from "@/components/home/HighlightsCarousel";
 import { CheckinStrip } from "@/components/home/CheckinStrip";
+import { InstallBanner } from "@/components/pwa/InstallBanner";
 import { formatStamp, formatUGX } from "@/lib/money";
 
 const QUICK = [
@@ -85,6 +86,8 @@ export default async function HomePage() {
       </nav>
 
       <HighlightsCarousel rules={dash.rules} />
+
+      <InstallBanner />
 
       <CheckinStrip
         claimedToday={dash.checkin.claimed_today}

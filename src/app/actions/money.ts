@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { friendlyError, type ActionResult } from "@/lib/money";
 import { requestToPay } from "@/lib/gateway/shashura";
 
@@ -40,17 +41,35 @@ export async function createDeposit(prev: ActionResult | null, formData: FormDat
   });
   if (error) return { ok: false, error: friendlyError(error.message) };
 
-  // Fire the collection prompt (best-effort; the signed callback settles it).
+  // Fire the collection prompt; the signed callback settles the row. RLS lets
+  // nobody write money tables directly, so the gateway bookkeeping goes
+  // through the service-role client.
+  const admin = createAdminClient();
+  let simulated = false;
   try {
-    await requestToPay({ id: String(depositId), amount, phone, network });
+    const res = await requestToPay({ id: String(depositId), amount, phone, network });
+    simulated = Boolean(res.simulated);
+    await admin
+      .from("deposits")
+      .update({ tid: res.tid, gateway_state: res.state })
+      .eq("id", depositId);
   } catch (e: any) {
+    // Don't leave a silently stuck pending row: record why the prompt failed
+    // so the desk sees a failed deposit instead of a ghost.
+    await admin
+      .from("deposits")
+      .update({
+        status: "failed",
+        failure_reason: String(e?.message ?? "GATEWAY_UNAVAILABLE"),
+      })
+      .eq("id", depositId);
     return { ok: false, error: friendlyError(e?.message ?? "GATEWAY_UNAVAILABLE: Could not reach the payment gateway.") };
   }
 
   revalidatePath("/");
   revalidatePath("/deposit");
   revalidatePath("/records");
-  return { ok: true, data: { depositId } };
+  return { ok: true, data: { depositId, simulated } };
 }
 
 /** Request a withdrawal. Rules (window/min/fee/eligibility) run inside the RPC. */

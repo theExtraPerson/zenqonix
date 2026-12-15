@@ -74,7 +74,9 @@ export function DepositForm({ rules }: { rules: MoneyRules }) {
       {state && !state.ok && <p className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{state.error}</p>}
       {state?.ok && (
         <p className="rounded-lg bg-success/10 px-3 py-2 text-sm text-success">
-          Approve the mobile money prompt on your phone to complete the top-up.
+          {(state.data as { simulated?: boolean } | undefined)?.simulated
+            ? "Deposit recorded — no payment prompt was sent. Send your payment proof to support and your wallet will be credited once it is confirmed."
+            : "Approve the mobile money prompt on your phone to complete the top-up."}
         </p>
       )}
 

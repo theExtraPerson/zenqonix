@@ -48,10 +48,35 @@ Brazil · CEO Zeno.
    `admin.sql` bootstraps the first admin from the member named `jamie_bondd`.
    Existing databases: run `supabase/migration_001_dec2026.sql`,
    `supabase/migration_002_dec2026.sql`, then `supabase/migration_003_dec2026.sql`
-   (fixes 21:00 daily credits + pg_cron). Enable **pg_cron** in the Supabase
-   dashboard, and set `SETTLE_SECRET` or `CRON_SECRET` so Vercel Cron can
-   call `/api/settle` as a fallback.
+   (wallet-selectable admin credit RPC + dashboard member-name joins + orphan
+   profile backfill). Enable **pg_cron** in the Supabase dashboard, and set
+   `SETTLE_SECRET` (or `CRON_SECRET`) so Vercel Cron can call `/api/settle` as
+   a fallback.
 4. `npm run dev` → http://localhost:3000
+
+## Operations
+
+**Vercel env** (production parity with `.env.local`; never only local):
+- `SETTLE_SECRET` + `CRON_SECRET` — guard `/api/settle`. The route fails
+  closed (503) without a secret. pg_cron (`supabase/cron.sql`) is the primary
+  daily-credit scheduler; the Vercel cron (`5 18 * * *` → `/api/settle`) is
+  the fallback.
+- `SHASHURA_CLIENT_ID`, `SHASHURA_CLIENT_SECRET`, `SHASHURA_TARGET_ENV`,
+  `SHASHURA_COUNTRY=UG`, `SHASHURA_WEBHOOK_SECRET`.
+
+**Shashura go-live checklist** (dashboard settings, no code):
+1. Settings → Apps: set the callback URL to
+   `https://zenqonix.vercel.app/api/callback` (the repo default used to be
+   `https://your.app/...` — a placeholder fires webhooks into the void).
+2. Confirm `SHASHURA_WEBHOOK_SECRET` in Vercel matches the dashboard value —
+   a mismatch makes every callback 401.
+3. Confirm `SHASHURA_TARGET_ENV` and the client credentials in Vercel.
+4. Verify a sandbox deposit end-to-end (deposit → webhook → auto-credit)
+   before switching `SHASHURA_TARGET_ENV=production`.
+
+**Post-migration checks** — after applying SQL in the Supabase editor, run
+`node scripts/probe-rpcs.cjs` (RPC existence + guard sanity) and
+`node scripts/diagnose.cjs` (ledger, webhook events, orphan auth users).
 
 ## Scripts
 

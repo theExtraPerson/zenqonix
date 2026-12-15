@@ -8,6 +8,7 @@ const PUBLIC_ROUTES = new Set([
   "/register",
   "/about",
   "/support",
+  "/download",
 ]);
 
 function isPublic(pathname: string) {
@@ -41,9 +42,17 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user: { id: string } | null = null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  } catch {
+    // Flaky mobile network: the auth round-trip failed, but the session is
+    // probably fine. Do NOT bounce the request to /login — every page's own
+    // getDashboard()/isAdmin() gate decides once the network recovers. This
+    // stops the "app turns on and off" login flicker on bad connections.
+    return NextResponse.next({ request });
+  }
 
   const { pathname } = request.nextUrl;
 

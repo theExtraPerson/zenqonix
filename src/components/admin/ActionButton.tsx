@@ -6,17 +6,20 @@ import type { ActionResult } from "@/lib/money";
 /**
  * A tiny server-action form button with hidden fields + inline result.
  * Used across the admin desk for one-tap mutations (confirm/pay/reject/etc.).
+ * Pass `confirmText` to require an explicit confirmation before money moves.
  */
 export function ActionButton({
   action,
   fields,
   label,
   tone = "primary",
+  confirmText,
 }: {
   action: (prev: ActionResult | null, fd: FormData) => Promise<ActionResult>;
   fields: Record<string, string>;
   label: string;
   tone?: "primary" | "danger" | "success" | "muted";
+  confirmText?: string;
 }) {
   const [state, formAction, pending] = useActionState<ActionResult | null, FormData>(action, null);
   const toneClass =
@@ -30,7 +33,12 @@ export function ActionButton({
 
   return (
     <div className="inline-flex flex-col items-start gap-1">
-      <form action={formAction}>
+      <form
+        action={formAction}
+        onSubmit={(e) => {
+          if (confirmText && !window.confirm(confirmText)) e.preventDefault();
+        }}
+      >
         {Object.entries(fields).map(([k, v]) => (
           <input key={k} type="hidden" name={k} value={v} />
         ))}
