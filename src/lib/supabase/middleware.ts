@@ -9,6 +9,13 @@ const PUBLIC_ROUTES = new Set([
   "/about",
   "/support",
   "/download",
+  // PWA plumbing must load BEFORE auth exists: a 307 to /login here makes
+  // Chrome refuse the service worker ("script resource is behind a redirect")
+  // and hides the offline fallback page — offline resilience dies with it.
+  "/sw.js",
+  "/offline",
+  "/offline.html",
+  "/manifest.webmanifest",
 ]);
 
 function isPublic(pathname: string) {

@@ -6,7 +6,7 @@
    shared device. Only public pages + static assets are stored. */
 
 const CACHE = "zenqonix-shell-v1";
-const OFFLINE_PAGE = "/offline";
+const OFFLINE_PAGE = "/offline.html";
 
 /* Public, per-user-agnostic shell pages. NOT "/" — that HTML depends on the
    session and must never be served from cache to another user. */
@@ -38,6 +38,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // CoinGecko etc. untouched
   if (url.pathname.startsWith("/api/")) return; // money/auth endpoints: never cached
+  if (url.pathname === "/sw.js") return; // SW update checks must always hit the network
 
   // Hashed, immutable build assets: cache-first.
   if (url.pathname.startsWith("/_next/static/")) {
