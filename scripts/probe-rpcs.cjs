@@ -2,7 +2,9 @@
 // live database. Calls each function with dummy args via PostgREST as service
 // role; a missing function returns 404 ("Could not find the function"), while
 // an existing admin function raises FORBIDDEN from qm_admin_guard() BEFORE any
-// mutation (auth.uid() is null for service role) — so this can never write.
+// mutation (auth.uid() is null for service role) — so this can never move money.
+// The one side effect: qm_hook_shashura always logs its incoming event to
+// payment_events, so the probe row (tid='probe') is deleted again at the end.
 // Run: node scripts/probe-rpcs.cjs
 const fs = require("fs");
 
@@ -39,6 +41,9 @@ async function probe(name, args) {
   await probe("qm_admin_search_members", { p_q: "" });
   await probe("qm_admin_member_detail", { p_user_id: "00000000-0000-0000-0000-000000000000" });
   await probe("qm_admin_adjust_wallet", { p_user_id: "00000000-0000-0000-0000-000000000000", p_delta: 1, p_reason: "probe" });
+  // migration_003 adds this 4-arg overload (wallet selector) — its absence
+  // means the SQL migration has not been applied yet.
+  await probe("qm_admin_adjust_wallet", { p_user_id: "00000000-0000-0000-0000-000000000000", p_wallet: "available", p_delta: 1, p_reason: "probe" });
   await probe("qm_admin_set_banned", { p_user_id: "00000000-0000-0000-0000-000000000000", p_banned: false });
   await probe("qm_admin_confirm_deposit", { p_deposit_id: "00000000-0000-0000-0000-000000000000" });
   await probe("qm_admin_reject_deposit", { p_deposit_id: "00000000-0000-0000-0000-000000000000", p_reason: "probe" });
@@ -74,4 +79,8 @@ async function probe(name, args) {
   const pe = await fetch(`${BASE}/rest/v1/payment_events?select=tid,type,status,created_at&order=created_at.desc&limit=8`, { headers: H });
   if (pe.ok) for (const p of await pe.json()) console.log(`  ${p.created_at}  ${p.type}/${p.status}  ${String(p.tid).slice(0, 40)}`);
   else console.log("  payment_events fetch failed:", pe.status);
+
+  // Self-clean: remove the qm_hook_shashura probe rows this run just logged.
+  const del = await fetch(`${BASE}/rest/v1/payment_events?tid=eq.probe`, { method: "DELETE", headers: H });
+  console.log(`\nprobe cleanup: ${del.status} (payment_events tid='probe' removed)`);
 })().catch((e) => { console.error("FAILED:", e.message); process.exit(1); });
