@@ -36,6 +36,7 @@ const DRAWER_MENU = [
 ];
 
 const DRAWER_MORE = [
+  { href: "/download", label: "Download app" },
   { href: "/me", label: "My Profile" },
   { href: "/support", label: "Support" },
   { href: "/about", label: "About" },
