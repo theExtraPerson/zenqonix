@@ -3,7 +3,7 @@
 // role; a missing function returns 404 ("Could not find the function"), while
 // an existing admin function raises FORBIDDEN from qm_admin_guard() BEFORE any
 // mutation (auth.uid() is null for service role) — so this can never move money.
-// The one side effect: qm_hook_shashura always logs its incoming event to
+// The one side effect: qm_hook_marzpay always logs its incoming event to
 // payment_events, so the probe row (tid='probe') is deleted again at the end.
 // Run: node scripts/probe-rpcs.cjs
 const fs = require("fs");
@@ -66,7 +66,7 @@ async function probe(name, args) {
 
   console.log("\n=== service-only RPCs ===");
   await probe("qm_pay_due_days", {});
-  await probe("qm_hook_shashura", { p_entity_id: "00000000-0000-0000-0000-000000000000", p_kind: "deposit", p_status: "pending", p_tid: "probe", p_net: 0, p_charge: 0, p_payload: {} });
+  await probe("qm_hook_marzpay", { p_entity_id: "00000000-0000-0000-0000-000000000000", p_kind: "deposit", p_status: "pending", p_tid: "probe", p_net: 0, p_charge: 0, p_payload: {} });
   await probe("qm_deposit_credited_core", { p_deposit_id: "00000000-0000-0000-0000-000000000000" });
   await probe("qm_withdrawal_paid_core", { p_withdrawal_id: "00000000-0000-0000-0000-000000000000" });
   await probe("qm_withdrawal_failed_core", { p_withdrawal_id: "00000000-0000-0000-0000-000000000000", p_reason: "probe" });
@@ -80,7 +80,7 @@ async function probe(name, args) {
   if (pe.ok) for (const p of await pe.json()) console.log(`  ${p.created_at}  ${p.type}/${p.status}  ${String(p.tid).slice(0, 40)}`);
   else console.log("  payment_events fetch failed:", pe.status);
 
-  // Self-clean: remove the qm_hook_shashura probe rows this run just logged.
+  // Self-clean: remove the qm_hook_marzpay probe rows this run just logged.
   const del = await fetch(`${BASE}/rest/v1/payment_events?tid=eq.probe`, { method: "DELETE", headers: H });
   console.log(`\nprobe cleanup: ${del.status} (payment_events tid='probe' removed)`);
 })().catch((e) => { console.error("FAILED:", e.message); process.exit(1); });

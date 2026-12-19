@@ -361,9 +361,9 @@ begin
   values (v_uid, p_amount, trim(p_phone), coalesce(nullif(p_network,''),'mtn'), 'pending')
   returning id into v_id;
 
-  -- MUST equal the reference sent to Shashura in requestToPay (`DEP-<uuid>`),
-  -- otherwise desk enquiries and gateway-side lookups find nothing.
-  update deposits set reference = 'DEP-'||v_id::text where id = v_id;
+  -- MarzPay collections require a unique UUID v4 reference. The deposit id is
+  -- already one and lets the signed callback resolve this row directly.
+  update deposits set reference = v_id::text where id = v_id;
   return v_id;
 end;
 $$;
@@ -682,14 +682,14 @@ returns jsonb language plpgsql security definer set search_path = public as $$
   end;
 $$;
 -- ---------------------------------------------------------------------------
--- qm_hook_shashura — the service-role-only funnel for the signed gateway
+-- qm_hook_marzpay — the service-role-only funnel for the signed gateway
 -- callback (and the desk's "Check status" enquiry). It dedups in
 -- payment_events, then routes to the SAME settlement cores as the admin desk,
 -- so automatic and manual settlement can never drift.
 --   p_kind: 'deposit' | 'withdrawal'
 --   p_status: 'success' | 'failed' | 'pending'
 -- ---------------------------------------------------------------------------
-create or replace function public.qm_hook_shashura(
+create or replace function public.qm_hook_marzpay(
   p_entity_id uuid, p_kind text, p_status text, p_tid text,
   p_net numeric default null, p_charge numeric default 0, p_payload jsonb default '{}'
 )
@@ -738,8 +738,8 @@ begin
   return 'IGNORED';
 end;
 $$;
-revoke all on function public.qm_hook_shashura(uuid,text,text,text,numeric,numeric,jsonb) from public, anon, authenticated;
-grant execute on function public.qm_hook_shashura(uuid,text,text,text,numeric,numeric,jsonb) to service_role;
+revoke all on function public.qm_hook_marzpay(uuid,text,text,text,numeric,numeric,jsonb) from public, anon, authenticated;
+grant execute on function public.qm_hook_marzpay(uuid,text,text,text,numeric,numeric,jsonb) to service_role;
 
 grant execute on function public.qm_dashboard() to authenticated;
 

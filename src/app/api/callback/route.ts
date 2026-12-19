@@ -1,18 +1,19 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { verifySignature } from "@/lib/gateway/shashura";
+import { revalidateMemberData } from "@/lib/data";
+import { parseCallback, verifySignature } from "@/lib/gateway/marzpay";
 
 /**
- * POST /api/callback — the signed Shashura `transaction.finalized` webhook.
- * This route has NO session, so it runs through the service-role-only
- * qm_hook_shashura funnel. The signature is verified over the RAW body BEFORE
- * parsing. Settlement is idempotent (payment_events + already-credited cores).
+ * POST /api/callback — MarzPay collection and disbursement callbacks.
+ * Accepts direct callback bodies and dashboard { data: ... } wrappers. HMAC is
+ * verified over the RAW body before parsing; the RPC makes retries idempotent.
  */
 export async function POST(req: Request) {
   const raw = await req.text();
-  const signature = req.headers.get("x-shashura-signature");
+  const timestamp = req.headers.get("x-marzpay-timestamp");
+  const signature = req.headers.get("x-marzpay-signature");
 
-  if (!verifySignature(raw, signature)) {
+  if (!verifySignature(raw, timestamp, signature)) {
     return NextResponse.json({ error: "invalid signature" }, { status: 401 });
   }
 
@@ -23,37 +24,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "bad json" }, { status: 400 });
   }
 
-  // Docs payload: {event, environment, tid, external_ref, type: COLLECTION|
-  // DISBURSEMENT, status: SUCCESSFUL|FAILED, amount, charge, net_amount, ...}
-  const reference: string = body.external_ref ?? body.reference ?? "";
-  const tid: string = body.tid ?? body.id ?? "";
-  const rawStatus: string = String(body.status ?? body.state ?? "").toUpperCase();
-  const status =
-    rawStatus === "SUCCESSFUL" || rawStatus === "TS" || rawStatus.includes("SUCCESS") || rawStatus === "COMPLETED"
-      ? "success"
-      : rawStatus === "FAILED" || rawStatus === "TF" || rawStatus.includes("FAIL") || rawStatus.includes("REVERSE")
-        ? "failed"
-        : "pending";
-
-  const kind =
-    /WD-/.test(reference) || String(body.type ?? "").toUpperCase() === "DISBURSEMENT" ? "withdrawal" : "deposit";
-
-  // Resolve the entity id from the deterministic reference.
-  const match = reference.match(/(?:DEP|WD)-([0-9a-fA-F-]{36})/);
-  const entityId = match?.[1];
-  if (!entityId) return NextResponse.json({ error: "unresolved reference" }, { status: 200 });
+  const event = parseCallback(body);
+  if (!event) return NextResponse.json({ ok: true, result: "IGNORED" });
 
   const supabase = createAdminClient();
-  const { data, error } = await supabase.rpc("qm_hook_shashura", {
-    p_entity_id: entityId,
-    p_kind: kind,
-    p_status: status,
-    p_tid: tid || reference,
-    p_net: body.netAmount ?? body.net_amount ?? null,
-    p_charge: body.charge ?? body.fee ?? 0,
-    p_payload: body,
+  const { data, error } = await supabase.rpc("qm_hook_marzpay", {
+    p_entity_id: event.entityId,
+    p_kind: event.kind,
+    p_status: event.status,
+    p_tid: event.tid,
+    p_net: event.net,
+    p_charge: event.charge,
+    p_payload: event.payload,
   });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  revalidateMemberData();
   return NextResponse.json({ ok: true, result: data });
 }

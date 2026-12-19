@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { revalidateMemberData } from "@/lib/data";
 
 /**
  * GET|POST /api/settle
@@ -28,6 +29,7 @@ async function settle(req: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+  revalidateMemberData();
   return NextResponse.json({ ok: true, credits: data });
 }
 

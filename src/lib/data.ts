@@ -1,6 +1,26 @@
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import type { Dashboard, PlanRow } from "@/lib/types";
 import { rulesFromEnv, type MoneyRules } from "@/lib/supabase/config";
+
+const MEMBER_DATA_PATHS = [
+  "/",
+  "/deposit",
+  "/withdraw",
+  "/records",
+  "/me",
+  "/orders",
+  "/mine",
+  "/products",
+  "/transfer",
+  "/team",
+  "/invite",
+] as const;
+
+/** Invalidate every screen that reads qm_dashboard after any money mutation. */
+export function revalidateMemberData() {
+  for (const path of MEMBER_DATA_PATHS) revalidatePath(path);
+}
 
 /** The signed-in member, or null. */
 export async function getCurrentUser() {

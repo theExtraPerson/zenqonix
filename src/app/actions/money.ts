@@ -1,10 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { revalidateMemberData } from "@/lib/data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { friendlyError, type ActionResult } from "@/lib/money";
-import { requestToPay } from "@/lib/gateway/shashura";
+import { requestToPay } from "@/lib/gateway/marzpay";
 
 function toNumber(v: FormDataEntryValue | null): number {
   const n = Number(String(v ?? "").replace(/[^0-9.]/g, ""));
@@ -17,10 +17,7 @@ export async function activateProduct(prev: ActionResult | null, formData: FormD
   const supabase = await createClient();
   const { error } = await supabase.rpc("qm_create_investment", { p_slug: slug });
   if (error) return { ok: false, error: friendlyError(error.message) };
-  revalidatePath("/");
-  revalidatePath("/products");
-  revalidatePath("/orders");
-  revalidatePath("/records");
+  revalidateMemberData();
   return { ok: true };
 }
 
@@ -47,6 +44,14 @@ export async function createDeposit(prev: ActionResult | null, formData: FormDat
   const admin = createAdminClient();
   let simulated = false;
   try {
+    // MarzPay collection references must be UUID v4. The deposit id already is
+    // one, and using it also lets the callback resolve the row without metadata.
+    const { error: referenceError } = await admin
+      .from("deposits")
+      .update({ reference: String(depositId) })
+      .eq("id", depositId);
+    if (referenceError) throw new Error(`GATEWAY_CONFIG: ${referenceError.message}`);
+
     const res = await requestToPay({ id: String(depositId), amount, phone, network });
     simulated = Boolean(res.simulated);
     await admin
@@ -66,9 +71,7 @@ export async function createDeposit(prev: ActionResult | null, formData: FormDat
     return { ok: false, error: friendlyError(e?.message ?? "GATEWAY_UNAVAILABLE: Could not reach the payment gateway.") };
   }
 
-  revalidatePath("/");
-  revalidatePath("/deposit");
-  revalidatePath("/records");
+  revalidateMemberData();
   return { ok: true, data: { depositId, simulated } };
 }
 
@@ -86,9 +89,7 @@ export async function createWithdrawal(prev: ActionResult | null, formData: Form
   });
   if (error) return { ok: false, error: friendlyError(error.message) };
 
-  revalidatePath("/");
-  revalidatePath("/withdraw");
-  revalidatePath("/records");
+  revalidateMemberData();
   return { ok: true };
 }
 
@@ -98,9 +99,7 @@ export async function transferToRecharge(prev: ActionResult | null, formData: Fo
   const supabase = await createClient();
   const { error } = await supabase.rpc("qm_transfer_to_recharge", { p_amount: amount });
   if (error) return { ok: false, error: friendlyError(error.message) };
-  revalidatePath("/");
-  revalidatePath("/transfer");
-  revalidatePath("/records");
+  revalidateMemberData();
   return { ok: true };
 }
 
@@ -109,6 +108,6 @@ export async function claimCheckin(): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("qm_checkin");
   if (error) return { ok: false, error: friendlyError(error.message) };
-  revalidatePath("/");
+  revalidateMemberData();
   return { ok: true };
 }

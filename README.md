@@ -13,7 +13,7 @@ Brazil · CEO Zeno.
 
 - Next.js 16 (App Router, TypeScript, Turbopack), React 19, Tailwind CSS 4
 - Supabase: Postgres + RLS + `security definer` RPCs, Auth (username → `<user>@auth.zeqonix.app`)
-- Shashura mobile-money gateway (MTN / Airtel) with a signed webhook
+- MarzPay mobile-money gateway (MTN / Airtel) with signed collection and payout callbacks
 - PWA (installable), dark/light theme
 
 ## Money rules (from `public/brand/money_logic.jpg`)
@@ -47,9 +47,11 @@ Brazil · CEO Zeno.
    `supabase/schema.sql` → `supabase/rpc.sql` → `supabase/admin.sql` → `supabase/cron.sql`.
    `admin.sql` bootstraps the first admin from the member named `jamie_bondd`.
    Existing databases: run `supabase/migration_001_dec2026.sql`,
-   `supabase/migration_002_dec2026.sql`, then `supabase/migration_003_dec2026.sql`
-   (wallet-selectable admin credit RPC + dashboard member-name joins + orphan
-   profile backfill). Enable **pg_cron** in the Supabase dashboard, and set
+   `supabase/migration_002_dec2026.sql`, `supabase/migration_003_dec2026.sql`,
+   then `supabase/migration_004_dec2026.sql` and `supabase/migration_005_dec2026.sql`
+   (wallet-selectable admin credit RPC, dashboard joins, orphan backfill, MarzPay
+   RPC rename, and member-wallet Realtime refresh). Enable **pg_cron** in the
+   Supabase dashboard, and set
    `SETTLE_SECRET` (or `CRON_SECRET`) so Vercel Cron can call `/api/settle` as
    a fallback.
 4. `npm run dev` → http://localhost:3000
@@ -61,18 +63,23 @@ Brazil · CEO Zeno.
   closed (503) without a secret. pg_cron (`supabase/cron.sql`) is the primary
   daily-credit scheduler; the Vercel cron (`5 18 * * *` → `/api/settle`) is
   the fallback.
-- `SHASHURA_CLIENT_ID`, `SHASHURA_CLIENT_SECRET`, `SHASHURA_TARGET_ENV`,
-  `SHASHURA_COUNTRY=UG`, `SHASHURA_WEBHOOK_SECRET`.
+- `MARZPAY_API_KEY`, `MARZPAY_API_SECRET`, `MARZPAY_WEBHOOK_SECRET`.
+- `MARZPAY_CALLBACK_URL=https://zenqonix.vercel.app/api/callback`.
+- Optional: `MARZPAY_API_BASE=https://wallet.wearemarz.com/api/v1` and
+  `MARZPAY_COUNTRY=UG` (the defaults). Credentials are never `NEXT_PUBLIC_*`.
 
-**Shashura go-live checklist** (dashboard settings, no code):
-1. Settings → Apps: set the callback URL to
-   `https://zenqonix.vercel.app/api/callback` (the repo default used to be
-   `https://your.app/...` — a placeholder fires webhooks into the void).
-2. Confirm `SHASHURA_WEBHOOK_SECRET` in Vercel matches the dashboard value —
-   a mismatch makes every callback 401.
-3. Confirm `SHASHURA_TARGET_ENV` and the client credentials in Vercel.
-4. Verify a sandbox deposit end-to-end (deposit → webhook → auto-credit)
-   before switching `SHASHURA_TARGET_ENV=production`.
+**MarzPay go-live checklist:**
+1. Apply `supabase/migration_004_dec2026.sql` and
+   `supabase/migration_005_dec2026.sql` to an existing database, then subscribe
+   to mobile-money collections and disbursements in MarzPay. The second migration
+   enables immediate member wallet/history refreshes through Supabase Realtime.
+2. Enable webhook signing and set `MARZPAY_WEBHOOK_SECRET` in Vercel to the same
+   secret. Missing, stale, or mismatched signatures are rejected with 401.
+3. Set the API credentials and public HTTPS `MARZPAY_CALLBACK_URL` in Vercel.
+4. Whitelist the server IPs for balance/disbursement calls and enable API
+   disbursement permission; payouts check `available_balance.raw` before sending.
+5. In sandbox mode, verify deposit → callback → auto-credit and an admin payout →
+   callback/status check before enabling live money movement.
 
 **Post-migration checks** — after applying SQL in the Supabase editor, run
 `node scripts/probe-rpcs.cjs` (RPC existence + guard sanity) and
@@ -87,7 +94,7 @@ Brazil · CEO Zeno.
 ## Layout
 
 - `src/app/**` — member screens, auth, admin desk, API routes
-- `src/lib/**` — brand, money helpers, Supabase clients, Shashura gateway
+- `src/lib/**` — brand, money helpers, Supabase clients, MarzPay gateway
 - `src/components/**` — shell, UI, admin widgets
 - `supabase/**` — SQL: schema, RPC engine, admin, cron
 - `public/brand/**` — logo + brand boards (logo, money rules, products, referral)

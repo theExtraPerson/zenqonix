@@ -14,7 +14,7 @@ export default async function AdminWithdrawals() {
       <h2 className="mb-3 text-lg font-bold">Withdrawal queue</h2>
       <p className="mb-4 text-sm text-muted-foreground">
         The member&apos;s wallet was held at request time. Choose a settlement route: manual (mark paid after you
-        send off-platform) or API (pay via Shashura). A failed payout auto-refunds.
+        send off-platform) or API (pay via Marz Pay). A failed payout auto-refunds.
       </p>
 
       {rows.length === 0 ? (
@@ -53,9 +53,9 @@ export default async function AdminWithdrawals() {
                   <ActionButton
                     action={disburseWithdrawal}
                     fields={{ id: x.id }}
-                    label="Pay via Shashura"
+                    label="Pay via Marz Pay"
                     tone="success"
-                    confirmText={`Send ${formatUGX(x.net_amount)} to ${x.phone} via Shashura now?`}
+                    confirmText={`Send ${formatUGX(x.net_amount)} to ${x.phone} via Marz Pay now?`}
                   />
                   <ActionButton
                     action={failWithdrawal}

@@ -57,7 +57,13 @@ const FRIENDLY: Record<string, string> = {
   INVALID_CODE: "That invite code isn't valid.",
   USERNAME_TAKEN: "That username is taken. Try another.",
   WEAK_PASSWORD: "Use at least 6 characters for your password.",
-  // Shashura gateway failure codes (transaction.finalized / enquiry data.failure.code)
+  // Mobile-money and MarzPay gateway failure codes.
+  MARZPAY_INSUFFICIENT_BALANCE: "The Marz Pay merchant wallet doesn't have enough funds for this payout.",
+  INVALID_PHONE_NUMBER: "Enter a valid mobile money number.",
+  SERVICE_NOT_SUBSCRIBED: "This payment service isn't enabled on the Marz Pay account yet.",
+  SERVICE_NOT_AVAILABLE: "This payment service is currently unavailable.",
+  PENDING_WITHDRAWAL_EXISTS: "Another Marz Pay payout is still processing. Wait for it to finish.",
+  GATEWAY_CONFIG: "The payment gateway isn't fully configured. Contact support.",
   INSUFFICIENT_FUNDS: "The mobile money account doesn't have enough funds.",
   WRONG_PIN: "The wrong PIN was entered. Please try again.",
   CANCELLED_BY_USER: "You cancelled the payment prompt. Start the deposit again.",

@@ -262,3 +262,22 @@ create policy checkins_read on public.checkins for select using (auth.uid() = us
 
 -- NOTE: no insert/update/delete policies on the money tables. Clients never
 -- write them directly; only security-definer RPCs (which run as the owner) do.
+
+-- Realtime reads use the same member-only SELECT policies. The app subscribes
+-- to these rows to refresh open wallet/history screens after settlement.
+do $setup$
+declare
+  v_table text;
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    foreach v_table in array array['profiles', 'transactions', 'deposits', 'withdrawals'] loop
+      if not exists (
+        select 1 from pg_publication_tables
+        where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = v_table
+      ) then
+        execute format('alter publication supabase_realtime add table public.%I', v_table);
+      end if;
+    end loop;
+  end if;
+end
+$setup$;

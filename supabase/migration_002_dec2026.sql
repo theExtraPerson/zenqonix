@@ -20,7 +20,7 @@
 -- migration_001 which was skipped on some deployments):
 --   earnings_mature_at = 21:00, registration_bonus = 0, deposit_bonus = 500,
 --   min_deposit = 5000, min_withdrawal = 5000,
---   deposits.reference = 'DEP-<uuid>' (MUST equal the ref sent to Shashura).
+--   deposits.reference = '<uuid>' (used as the MarzPay collection reference).
 --
 -- IDEMPOTENT: every statement is safe to re-run. Apply in the Supabase SQL
 -- editor AFTER schema.sql/rpc.sql/admin.sql exist on the database. Then run
@@ -263,7 +263,7 @@ returns uuid language plpgsql security definer set search_path = public as $$
 $$;
 grant execute on function public.qm_create_investment(text) to authenticated;
 
--- 4d) Deposit open — reference MUST equal the ref sent to Shashura.
+-- 4d) Deposit open — the UUID reference is sent to MarzPay.
 create or replace function public.qm_open_deposit(p_amount numeric, p_phone text, p_network text)
 returns uuid language plpgsql security definer set search_path = public as $$
   declare v_uid uuid := auth.uid(); v_id uuid; v_min numeric; v_max numeric;
@@ -287,7 +287,7 @@ begin
   values (v_uid, p_amount, trim(p_phone), coalesce(nullif(p_network,''),'mtn'), 'pending')
   returning id into v_id;
 
-  update deposits set reference = 'DEP-'||v_id::text where id = v_id;
+  update deposits set reference = v_id::text where id = v_id;
   return v_id;
 end;
 $$;

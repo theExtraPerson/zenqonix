@@ -97,6 +97,45 @@ function ShellInner({
     return unsub;
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    let removeChannel: (() => void) | undefined;
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      // Batch the profile, ledger, and deposit/withdrawal updates committed by
+      // one settlement into a single server-component refresh.
+      refreshTimer = setTimeout(() => router.refresh(), 150);
+    };
+    const onFocus = () => refresh();
+
+    async function watchMoney() {
+      const { createClient } = await import("@/lib/supabase/client");
+      const supabase = createClient();
+      const { data } = await supabase.auth.getUser();
+      if (!active || !data.user) return;
+      const channel = supabase.channel(`member-money-${data.user.id}`);
+      for (const table of ["profiles", "transactions", "deposits", "withdrawals"]) {
+        channel.on(
+          "postgres_changes",
+          { event: "*", schema: "public", table, filter: `user_id=eq.${data.user.id}` },
+          refresh,
+        );
+      }
+      channel.subscribe();
+      removeChannel = () => void supabase.removeChannel(channel);
+    }
+
+    void watchMoney();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", onFocus);
+      if (refreshTimer) clearTimeout(refreshTimer);
+      removeChannel?.();
+    };
+  }, [router]);
+
   async function logout() {
     const { createClient } = await import("@/lib/supabase/client");
     const supabase = createClient();
